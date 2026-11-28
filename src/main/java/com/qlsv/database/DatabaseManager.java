@@ -60,10 +60,23 @@ public class DatabaseManager {
 
     public synchronized boolean connect(SqlConfig config) throws Exception {
         this.currentConfig = config;
-        ConnectionPool.init(config);
-
-        try (Connection conn = ConnectionPool.getConnection()) {
-            createTablesIfNotExists(conn, config.getDbType());
+        try {
+            ConnectionPool.init(config);
+            try (Connection conn = ConnectionPool.getConnection()) {
+                createTablesIfNotExists(conn, config.getDbType());
+            }
+        } catch (Exception cloudEx) {
+            if (config.getDbType() != SqlConfig.DbType.H2_EMBEDDED) {
+                System.err.println("[AUTO-FALLBACK DB] Kết nối " + config.getDbType() + " thất bại (" + cloudEx.getMessage() + "), tự động chuyển sang H2 Embedded dự phòng...");
+                SqlConfig fallbackConfig = new SqlConfig(SqlConfig.DbType.H2_EMBEDDED, "localhost", 0, "qlsv_h2", "sa", "");
+                this.currentConfig = fallbackConfig;
+                ConnectionPool.init(fallbackConfig);
+                try (Connection conn = ConnectionPool.getConnection()) {
+                    createTablesIfNotExists(conn, fallbackConfig.getDbType());
+                }
+            } else {
+                throw cloudEx;
+            }
         }
 
         subjectDAO.initDefaultSubjects();

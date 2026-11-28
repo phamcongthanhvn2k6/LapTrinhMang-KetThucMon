@@ -737,10 +737,19 @@ public class UDPServer {
 
                 case SEARCH_STUDENTS:
                     try {
+                        String token = packet.getToken();
+                        SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                                && session.getStudentId() != null && !session.getStudentId().isEmpty()) {
+                            StudentResult selfRecord = DatabaseManager.getInstance().getStudentDecrypted(session.getStudentId());
+                            responsePacket = UDPPacket.createStudentsListResponse(true, "Tra cứu hồ sơ cá nhân thành công",
+                                    gson.toJson(java.util.Collections.singletonList(selfRecord)));
+                            break;
+                        }
                         String query = packet.getPayload();
                         List<StudentResult> list = DatabaseManager.getInstance().searchStudents(query);
                         if (query != null && !query.trim().isEmpty()) {
-                            DatabaseManager.getInstance().logAudit("client", "SEARCH_STUDENTS",
+                            DatabaseManager.getInstance().logAudit(session != null ? session.getUsername() : "client", "SEARCH_STUDENTS",
                                     "Tra cứu danh sách sinh viên với từ khóa: '" + query.trim() + "' (Kết quả: " + list.size() + " SV)", clientIp);
                         }
                         responsePacket = UDPPacket.createStudentsListResponse(true, "Tìm kiếm thành công", gson.toJson(list));
@@ -751,6 +760,17 @@ public class UDPServer {
 
                 case GET_STUDENTS_PAGE:
                     try {
+                        String token = packet.getToken();
+                        SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                                && session.getStudentId() != null && !session.getStudentId().isEmpty()) {
+                            StudentResult selfRecord = DatabaseManager.getInstance().getStudentDecrypted(session.getStudentId());
+                            com.qlsv.model.PageResult<StudentResult> selfPage = new com.qlsv.model.PageResult<>(
+                                    java.util.Collections.singletonList(selfRecord), 1, 20, 1);
+                            responsePacket = UDPPacket.createPageResult(true, "Chế độ quyền riêng tư Sinh viên (Chỉ hiển thị hồ sơ cá nhân)",
+                                    gson.toJson(selfPage));
+                            break;
+                        }
                         com.qlsv.model.PageRequest pageReq = gson.fromJson(packet.getPayload(), com.qlsv.model.PageRequest.class);
                         if (pageReq == null) {
                             pageReq = new com.qlsv.model.PageRequest(1, 20);
@@ -758,7 +778,7 @@ public class UDPServer {
                         com.qlsv.model.PageResult<StudentResult> pageResult;
                         if (pageReq.getQuery() != null && !pageReq.getQuery().trim().isEmpty()) {
                             pageResult = DatabaseManager.getInstance().searchStudentsPaged(pageReq.getQuery(), pageReq.getPage(), pageReq.getPageSize());
-                            DatabaseManager.getInstance().logAudit("client", "SEARCH_STUDENTS",
+                            DatabaseManager.getInstance().logAudit(session != null ? session.getUsername() : "client", "SEARCH_STUDENTS",
                                     "Tìm kiếm phân trang từ khóa: '" + pageReq.getQuery().trim() + "' (Trang " + pageReq.getPage() + ")", clientIp);
                         } else {
                             pageResult = DatabaseManager.getInstance().getStudentsPaged(pageReq.getPage(), pageReq.getPageSize());
@@ -771,6 +791,15 @@ public class UDPServer {
 
                 case GET_ALL_STUDENTS:
                     try {
+                        String token = packet.getToken();
+                        SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                                && session.getStudentId() != null && !session.getStudentId().isEmpty()) {
+                            StudentResult selfRecord = DatabaseManager.getInstance().getStudentDecrypted(session.getStudentId());
+                            responsePacket = UDPPacket.createStudentsListResponse(true, "Chế độ quyền riêng tư Sinh viên",
+                                    gson.toJson(java.util.Collections.singletonList(selfRecord)));
+                            break;
+                        }
                         List<StudentResult> list = DatabaseManager.getInstance().getAllStudentsDecrypted();
                         responsePacket = UDPPacket.createStudentsListResponse(true, "Tải danh sách thành công", gson.toJson(list));
                     } catch (Exception ex) {

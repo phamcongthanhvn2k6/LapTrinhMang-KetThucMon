@@ -1574,8 +1574,17 @@ public class ClientGUI extends JFrame {
                     currentStudentList = new ArrayList<>();
                     tableModel.setRowCount(0);
                     if (lblTableSummary != null) {
-                        lblTableSummary.setText("LỖI GIẢI MÃ CSDL: Sai khóa DES trên Server — Đã khóa hiển thị thông tin!");
-                        lblTableSummary.setForeground(PTIT_RED);
+                        String errMsg = ex.getMessage() != null ? ex.getMessage() : "";
+                        if (errMsg.contains("CHƯA MỞ KHÓA BẢO MẬT DES")) {
+                            lblTableSummary.setText("● CHỜ MỞ KHÓA DES TRÊN SERVER: Quản trị viên cần nhập Khóa DES (8 ký tự) trên Máy chủ để giải mã danh sách!");
+                            lblTableSummary.setForeground(new Color(210, 110, 0));
+                        } else if (errMsg.contains("Sai khóa") || errMsg.contains("BadPaddingException")) {
+                            lblTableSummary.setText("● LỖI GIẢI MÃ CSDL: Sai khóa DES trên Server — Đã khóa hiển thị thông tin!");
+                            lblTableSummary.setForeground(PTIT_RED);
+                        } else {
+                            lblTableSummary.setText("● Trạng thái: " + errMsg);
+                            lblTableSummary.setForeground(PTIT_RED);
+                        }
                     }
                 }
             }
@@ -1592,6 +1601,7 @@ public class ClientGUI extends JFrame {
         if (btnLastPage != null) btnLastPage.setEnabled(currentPage < totalPages);
         if (lblTableSummary != null) {
             lblTableSummary.setText(String.format("Tổng: %d SV (Trang %d/%d)", totalStudents, currentPage, totalPages));
+            lblTableSummary.setForeground(new Color(40, 45, 55));
         }
     }
 
