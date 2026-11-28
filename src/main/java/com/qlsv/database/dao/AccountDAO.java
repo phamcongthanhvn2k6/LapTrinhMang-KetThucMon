@@ -79,6 +79,21 @@ public class AccountDAO {
         return false;
     }
 
+    public boolean studentIdAlreadyLinked(String studentId) {
+        if (studentId == null || studentId.trim().isEmpty()) return false;
+        String sql = "SELECT COUNT(*) FROM TaiKhoan WHERE UPPER(MaSV) = UPPER(?) AND VaiTro = 'HOCSINH'";
+        try (Connection conn = ConnectionPool.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, studentId.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
     public UserAccount registerNewAccount(String username, String rawPassword, UserAccount.Role role,
                                           String studentId, String fullName, String email) throws Exception {
         if (username == null || username.trim().length() < 3) {
@@ -94,11 +109,21 @@ public class AccountDAO {
 
         String salt = PasswordHasher.generateSalt();
         String hash = PasswordHasher.hashPassword(rawPassword.trim(), salt);
-        String cleanSvId = (studentId != null && !studentId.trim().isEmpty())
-                ? com.qlsv.util.InputValidator.normalizeAndValidateStudentId(studentId) : "SV001";
+        String cleanSvId;
+        if (role == UserAccount.Role.GIANGVIEN || role == UserAccount.Role.ADMIN) {
+            cleanSvId = "";
+        } else {
+            cleanSvId = (studentId != null && !studentId.trim().isEmpty())
+                    ? com.qlsv.util.InputValidator.normalizeAndValidateStudentId(studentId) : "SV001";
+            if (studentIdAlreadyLinked(cleanSvId)) {
+                throw new IllegalArgumentException("Mã Sinh Viên '" + cleanSvId + "' đã được liên kết với một tài khoản Sinh viên khác trên hệ thống!");
+            }
+        }
         String cleanName = (fullName != null && !fullName.trim().isEmpty())
                 ? com.qlsv.util.InputValidator.normalizeAndValidateFullName(fullName) : cleanUser;
-        String cleanEmail = (email != null && !email.trim().isEmpty()) ? email.trim() : cleanUser.toLowerCase() + "@student.ptithcm.edu.vn";
+        String defaultDomain = (role == UserAccount.Role.GIANGVIEN || role == UserAccount.Role.ADMIN)
+                ? "@ptithcm.edu.vn" : "@student.ptithcm.edu.vn";
+        String cleanEmail = (email != null && !email.trim().isEmpty()) ? email.trim() : cleanUser.toLowerCase() + defaultDomain;
 
         String insertSql = "INSERT INTO TaiKhoan (TenDangNhap, MatKhauHash, Salt, VaiTro, MaSV, HoTen, Email) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = ConnectionPool.getConnection();

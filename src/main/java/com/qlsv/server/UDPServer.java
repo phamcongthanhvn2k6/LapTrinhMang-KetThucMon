@@ -963,6 +963,15 @@ public class UDPServer {
                         SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
                         if (session == null) {
                             responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập để xem danh sách đơn phúc khảo!");
+                        } else if (session.getRole() == UserAccount.Role.HOCSINH
+                                && session.getStudentId() != null && !session.getStudentId().isEmpty()) {
+                            java.util.List<GradeAppeal> ownAppeals = new java.util.ArrayList<>();
+                            for (GradeAppeal ga : gradeAppeals) {
+                                if (session.getStudentId().equalsIgnoreCase(ga.getStudentId())) {
+                                    ownAppeals.add(ga);
+                                }
+                            }
+                            responsePacket = UDPPacket.createGradeAppealsResult(gson.toJson(ownAppeals));
                         } else {
                             responsePacket = UDPPacket.createGradeAppealsResult(gson.toJson(gradeAppeals));
                         }

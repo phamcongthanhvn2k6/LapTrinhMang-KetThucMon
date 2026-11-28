@@ -93,6 +93,7 @@ public class ClientGUI extends JFrame {
     private JButton btnExportExcel;
     private JButton btnManageAppeals;
     private JButton btnUploadMaterial;
+    private JButton btnScholarship;
     private JButton btnToggleForm;
     private JButton btnPortalSearch;
 
@@ -402,7 +403,7 @@ public class ClientGUI extends JFrame {
         btnViewTranscript.setForeground(Color.WHITE);
         btnViewTranscript.addActionListener(e -> openTranscriptDialog());
 
-        JButton btnScholarship = new JButton("Học Bổng & Cảnh Báo");
+        btnScholarship = new JButton("Học Bổng & Cảnh Báo");
         btnScholarship.setFont(new Font("Segoe UI", Font.BOLD, 11));
         btnScholarship.setBackground(new Color(230, 126, 34));
         btnScholarship.setForeground(Color.WHITE);
@@ -1324,15 +1325,21 @@ public class ClientGUI extends JFrame {
         boolean isTeacher = (currentRole == UserRole.TEACHER || currentRole == UserRole.ADMIN);
 
         if (btnRoleAuth != null) {
-            if (currentRole == UserRole.ADMIN) {
-                btnRoleAuth.setText("[Admin: " + (currentUserAccount != null ? currentUserAccount.getFullName() : "Admin") + "]");
+            if (currentUserAccount == null) {
+                btnRoleAuth.setText("[Chưa đăng nhập — Nhấn để Đăng nhập]");
+                btnRoleAuth.setBackground(new Color(220, 53, 69));
+            } else if (currentRole == UserRole.ADMIN) {
+                btnRoleAuth.setText("[Admin: " + currentUserAccount.getFullName() + "]");
                 btnRoleAuth.setBackground(new Color(111, 66, 193)); // Purple for Admin
             } else if (currentRole == UserRole.TEACHER) {
-                btnRoleAuth.setText("[Giảng viên: " + (currentUserAccount != null ? currentUserAccount.getFullName() : "Giảng viên") + "]");
+                btnRoleAuth.setText("[Giảng viên: " + currentUserAccount.getFullName() + "]");
                 btnRoleAuth.setBackground(new Color(40, 167, 69)); // Green for Teacher
             } else {
-                btnRoleAuth.setText("[Quyền: Học sinh - Đăng nhập]");
-                btnRoleAuth.setBackground(new Color(220, 53, 69)); // Red for Student
+                String svTag = (currentUserAccount.getStudentId() != null && !currentUserAccount.getStudentId().isEmpty())
+                        ? currentUserAccount.getStudentId() + " - " + currentUserAccount.getFullName()
+                        : currentUserAccount.getFullName();
+                btnRoleAuth.setText("[Sinh viên: " + svTag + "]");
+                btnRoleAuth.setBackground(new Color(0, 123, 255)); // Blue for Authenticated Student
             }
         }
 
@@ -1356,6 +1363,10 @@ public class ClientGUI extends JFrame {
         if (btnUploadMaterial != null) {
             btnUploadMaterial.setEnabled(isTeacher);
             btnUploadMaterial.setToolTipText(isTeacher ? "Phát hành đề cương học phần" : "Tính năng yêu cầu Quyền Giảng viên");
+        }
+        if (btnScholarship != null) {
+            btnScholarship.setEnabled(isTeacher);
+            btnScholarship.setToolTipText(isTeacher ? "Hội đồng xét Học bổng KKHT & Cảnh báo học vụ toàn trường" : "Tính năng Hội đồng yêu cầu Quyền Giảng viên");
         }
         if (btnToggleForm != null) {
             btnToggleForm.setEnabled(isTeacher);
@@ -1686,6 +1697,11 @@ public class ClientGUI extends JFrame {
     private void openScholarshipAndWarningDialog() {
         if (client == null) {
             JOptionPane.showMessageDialog(this, "Chưa kết nối máy chủ!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (currentRole == UserRole.STUDENT || currentUserAccount == null) {
+            JOptionPane.showMessageDialog(this, "Chức năng Hội Đồng Xét Học Bổng KKHT & Cảnh Báo Học Vụ toàn trường chỉ dành cho Giảng viên hoặc Quản trị viên!",
+                    "Phân Quyền RBAC", JOptionPane.WARNING_MESSAGE);
             return;
         }
         try {
