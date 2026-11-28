@@ -58,6 +58,8 @@ public class FullTeamDemoSimulationTest {
             verify(teacherClient.pingServer(), "Bước 1.1: Bắt tay PING/PONG & Đăng ký kênh Full-Duplex UDP Server-Push (RTT=" + teacherClient.getLastRttMs() + "ms)");
 
             // Giả lập mạng rớt gói 40% (Chaos Drop) -> Kiểm chứng RUDP Stop-and-Wait ARQ tự động truyền lại thành công
+            UserAccount svLogin = studentClient.login("SV001", "ptit123");
+            verify(svLogin != null && studentClient.getSessionToken() != null, "Bước 1.1b: Sinh viên SV001 đăng nhập xác thực nhận Session Token trước khi tải tài liệu");
             server.setSimulatedDropRatePercent(40);
             String syllabus = studentClient.downloadCourseMaterialChunked("INT1339", null);
             verify(syllabus != null && syllabus.contains("INT1339"),
@@ -99,6 +101,8 @@ public class FullTeamDemoSimulationTest {
             // =========================================================================
             System.out.println("\n>>> [2/6] DEMO THÀNH VIÊN 2 (13%): HỒ QUỐC KHẢI (N24DTCN042)");
             verify(DatabaseManager.getInstance().isConnected(), "Bước 2.1: Kết nối HikariCP Connection Pool tới CSDL thành công");
+            UserAccount gvEarly = teacherClient.login("giangvien", "ptit123");
+            verify(gvEarly != null && teacherClient.getSessionToken() != null, "Bước 2.1b: Giảng viên đăng nhập xác thực trước khi truy vấn danh sách sinh viên");
             PageResult<StudentResult> page1 = teacherClient.getStudentsPage(1, 20, "");
             verify(page1 != null && !page1.getItems().isEmpty() && page1.getTotalItems() >= 200,
                     "Bước 2.2: Truy vấn Phân trang SQL (LIMIT 20 OFFSET 0) & Giải mã thành công (Tổng: " + page1.getTotalItems() + " sinh viên)");
@@ -161,7 +165,7 @@ public class FullTeamDemoSimulationTest {
                     "Bước 5.1: Cổng Sinh Viên tra cứu Bảng điểm 5 môn tín chỉ & 4 thẻ KPI (CPA=" + svTranscript.getCumulativeGpa4() + ")");
 
             SessionManager.getInstance().clearSpamState("SV001");
-            String appealResp = studentClient.submitGradeAppeal("SV002", "INT1340", "Em xin phúc khảo bài thi môn An toàn thông tin");
+            String appealResp = studentClient.submitGradeAppeal("SV001", "INT1340", "Em xin phúc khảo bài thi môn An toàn thông tin");
             verify(appealResp != null && appealResp.contains("phúc khảo"),
                     "Bước 5.2: Sinh viên gửi Đơn phúc khảo điểm trực tuyến lên Hội đồng bộ môn");
 

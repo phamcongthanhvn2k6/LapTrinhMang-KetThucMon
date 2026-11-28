@@ -739,7 +739,11 @@ public class UDPServer {
                     try {
                         String token = packet.getToken();
                         SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
-                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập tài khoản (Sinh viên / Giảng viên / Admin) để tra cứu dữ liệu!");
+                            break;
+                        }
+                        if (session.getRole() == UserAccount.Role.HOCSINH
                                 && session.getStudentId() != null && !session.getStudentId().isEmpty()) {
                             StudentResult selfRecord = DatabaseManager.getInstance().getStudentDecrypted(session.getStudentId());
                             responsePacket = UDPPacket.createStudentsListResponse(true, "Tra cứu hồ sơ cá nhân thành công",
@@ -749,7 +753,7 @@ public class UDPServer {
                         String query = packet.getPayload();
                         List<StudentResult> list = DatabaseManager.getInstance().searchStudents(query);
                         if (query != null && !query.trim().isEmpty()) {
-                            DatabaseManager.getInstance().logAudit(session != null ? session.getUsername() : "client", "SEARCH_STUDENTS",
+                            DatabaseManager.getInstance().logAudit(session.getUsername(), "SEARCH_STUDENTS",
                                     "Tra cứu danh sách sinh viên với từ khóa: '" + query.trim() + "' (Kết quả: " + list.size() + " SV)", clientIp);
                         }
                         responsePacket = UDPPacket.createStudentsListResponse(true, "Tìm kiếm thành công", gson.toJson(list));
@@ -762,7 +766,11 @@ public class UDPServer {
                     try {
                         String token = packet.getToken();
                         SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
-                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập tài khoản (Sinh viên / Giảng viên / Admin) để xem danh sách!");
+                            break;
+                        }
+                        if (session.getRole() == UserAccount.Role.HOCSINH
                                 && session.getStudentId() != null && !session.getStudentId().isEmpty()) {
                             StudentResult selfRecord = DatabaseManager.getInstance().getStudentDecrypted(session.getStudentId());
                             com.qlsv.model.PageResult<StudentResult> selfPage = new com.qlsv.model.PageResult<>(
@@ -778,7 +786,7 @@ public class UDPServer {
                         com.qlsv.model.PageResult<StudentResult> pageResult;
                         if (pageReq.getQuery() != null && !pageReq.getQuery().trim().isEmpty()) {
                             pageResult = DatabaseManager.getInstance().searchStudentsPaged(pageReq.getQuery(), pageReq.getPage(), pageReq.getPageSize());
-                            DatabaseManager.getInstance().logAudit(session != null ? session.getUsername() : "client", "SEARCH_STUDENTS",
+                            DatabaseManager.getInstance().logAudit(session.getUsername(), "SEARCH_STUDENTS",
                                     "Tìm kiếm phân trang từ khóa: '" + pageReq.getQuery().trim() + "' (Trang " + pageReq.getPage() + ")", clientIp);
                         } else {
                             pageResult = DatabaseManager.getInstance().getStudentsPaged(pageReq.getPage(), pageReq.getPageSize());
@@ -793,7 +801,11 @@ public class UDPServer {
                     try {
                         String token = packet.getToken();
                         SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
-                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập tài khoản để truy xuất danh sách sinh viên!");
+                            break;
+                        }
+                        if (session.getRole() == UserAccount.Role.HOCSINH
                                 && session.getStudentId() != null && !session.getStudentId().isEmpty()) {
                             StudentResult selfRecord = DatabaseManager.getInstance().getStudentDecrypted(session.getStudentId());
                             responsePacket = UDPPacket.createStudentsListResponse(true, "Chế độ quyền riêng tư Sinh viên",
@@ -811,8 +823,12 @@ public class UDPServer {
                     try {
                         String token = packet.getToken();
                         SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập tài khoản (Sinh viên / Giảng viên / Admin) để xem bảng điểm học phần!");
+                            break;
+                        }
                         String studentId = InputValidator.normalizeAndValidateStudentId(packet.getPayload());
-                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                        if (session.getRole() == UserAccount.Role.HOCSINH
                                 && session.getStudentId() != null && !session.getStudentId().isEmpty()
                                 && !session.getStudentId().equalsIgnoreCase(studentId)) {
                             totalSecurityThreatsBlocked.incrementAndGet();
@@ -822,7 +838,7 @@ public class UDPServer {
                             break;
                         }
                         StudentTranscript transcript = DatabaseManager.getInstance().getDetailedTranscript(studentId);
-                        DatabaseManager.getInstance().logAudit(session != null ? session.getUsername() : studentId,
+                        DatabaseManager.getInstance().logAudit(session.getUsername(),
                                 "VIEW_TRANSCRIPT",
                                 String.format("Tra cứu bảng điểm học phần của %s (%s) - CPA: %.2f (%s)",
                                         transcript.getFullName(), transcript.getStudentId(),
@@ -875,6 +891,10 @@ public class UDPServer {
                     try {
                         String token = packet.getToken();
                         SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập tài khoản để gửi đơn phúc khảo!");
+                            break;
+                        }
                         String[] parts = packet.getPayload().split("\\|", 3);
                         String stId = InputValidator.normalizeAndValidateStudentId(parts[0]);
                         String cCode = InputValidator.normalizeAndValidateCourseCode(parts.length > 1 ? parts[1] : "INT1339");
@@ -882,7 +902,7 @@ public class UDPServer {
                                 parts.length > 2 ? parts[2] : "Xin phúc khảo điểm bài thi cuối kỳ",
                                 "Lý do phúc khảo", 5, 300);
 
-                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                        if (session.getRole() == UserAccount.Role.HOCSINH
                                 && session.getStudentId() != null && !session.getStudentId().isEmpty()
                                 && !session.getStudentId().equalsIgnoreCase(stId)) {
                             totalSecurityThreatsBlocked.incrementAndGet();
@@ -938,7 +958,15 @@ public class UDPServer {
                     break;
 
                 case GET_GRADE_APPEALS:
-                    responsePacket = UDPPacket.createGradeAppealsResult(gson.toJson(gradeAppeals));
+                    {
+                        String token = packet.getToken();
+                        SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập để xem danh sách đơn phúc khảo!");
+                        } else {
+                            responsePacket = UDPPacket.createGradeAppealsResult(gson.toJson(gradeAppeals));
+                        }
+                    }
                     break;
 
                 case RESOLVE_GRADE_APPEAL:
@@ -1012,12 +1040,16 @@ public class UDPServer {
                     try {
                         String token = packet.getToken();
                         SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập tài khoản để đăng ký tín chỉ học kỳ mới!");
+                            break;
+                        }
                         String[] parts = packet.getPayload().split("\\|", 3);
                         String stId = InputValidator.normalizeAndValidateStudentId(parts[0]);
                         int reqCredits = Integer.parseInt(parts[1].trim());
                         String coursesCsv = parts.length > 2 ? parts[2].trim() : "";
 
-                        if (session != null && session.getRole() == UserAccount.Role.HOCSINH
+                        if (session.getRole() == UserAccount.Role.HOCSINH
                                 && session.getStudentId() != null && !session.getStudentId().isEmpty()
                                 && !session.getStudentId().equalsIgnoreCase(stId)) {
                             totalSecurityThreatsBlocked.incrementAndGet();
@@ -1100,6 +1132,12 @@ public class UDPServer {
 
                 case DOWNLOAD_COURSE_MATERIAL:
                     try {
+                        String token = packet.getToken();
+                        SessionManager.UserSession session = SessionManager.getInstance().getSession(token);
+                        if (session == null) {
+                            responsePacket = UDPPacket.createError("YÊU CẦU ĐĂNG NHẬP: Vui lòng đăng nhập tài khoản để tải đề cương học phần!");
+                            break;
+                        }
                         String[] parts = packet.getPayload().split("\\|");
                         String cCode = parts[0].trim().toUpperCase();
                         int reqChunk = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 0;
@@ -1218,6 +1256,11 @@ public class UDPServer {
     }
 
     public synchronized void stop() {
+        if (running && socket != null && !socket.isClosed()) {
+            try {
+                broadcastPushEvent("SERVER_STOPPED", "DỊCH VỤ MÁY CHỦ RUDP ĐÃ TẠM DỪNG — Ngắt kết nối và ẩn dữ liệu trên các máy trạm!", "STOPPED");
+            } catch (Exception ignored) {}
+        }
         running = false;
         pushSubscribers.clear();
         if (threadPool != null) {
@@ -1226,7 +1269,7 @@ public class UDPServer {
         if (socket != null && !socket.isClosed()) {
             socket.close();
         }
-        log("Server RUDP đã dừng lắng nghe cổng mạng (Giữ nguyên kết nối CSDL HikariCP cho bảng quản trị).");
+        log("Server RUDP đã dừng lắng nghe cổng mạng (Đã phát tín hiệu SERVER_STOPPED đóng băng toàn bộ Client).");
     }
 
     public boolean isRunning() {

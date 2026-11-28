@@ -838,6 +838,10 @@ public class ClientGUI extends JFrame {
                     lblLivePushBanner.setText("● [UDP SERVER-PUSH REAL-TIME] " + message);
                     lblLivePushBanner.setForeground(new Color(255, 215, 0));
                 }
+                if (message != null && message.contains("[SERVER_STOPPED]")) {
+                    handleServerStoppedFreeze();
+                    return;
+                }
                 loadAllStudents();
                 if (txtPortalSearchMaSV != null && !txtPortalSearchMaSV.getText().trim().isEmpty()) {
                     loadStudentPortal(txtPortalSearchMaSV.getText().trim());
@@ -894,6 +898,46 @@ public class ClientGUI extends JFrame {
             lblServerBadge.setText("● Máy Chủ: Chưa kết nối");
             lblServerBadge.setBackground(PTIT_DARK_RED);
         }
+    }
+
+    private void handleServerStoppedFreeze() {
+        currentStudentList = new ArrayList<>();
+        if (tableModel != null) tableModel.setRowCount(0);
+        currentPortalTranscript = null;
+        if (portalTableModel != null) portalTableModel.setRowCount(0);
+        if (lblPortalHoTen != null) lblPortalHoTen.setText("[MÁY CHỦ ĐANG TẠM DỪNG DỊCH VỤ]");
+        if (lblPortalMaSV != null) lblPortalMaSV.setText("---");
+        if (lblPortalLop != null) lblPortalLop.setText("---");
+        if (lblPortalKhoa != null) lblPortalKhoa.setText("---");
+        if (lblPortalCredits != null) lblPortalCredits.setText("---");
+        if (lblPortalGpa10 != null) lblPortalGpa10.setText("---");
+        if (lblPortalGpa4 != null) lblPortalGpa4.setText("---");
+        if (lblPortalRank != null) lblPortalRank.setText("[MẤT KẾT NỐI]");
+        if (lblServerBadge != null) {
+            lblServerBadge.setText("● Máy Chủ: ĐANG TẠM DỪNG");
+            lblServerBadge.setBackground(PTIT_DARK_RED);
+        }
+        if (lblConnStatus != null) {
+            lblConnStatus.setText("DỊCH VỤ MÁY CHỦ RUDP ĐÃ TẠM DỪNG! Đã ngắt hiển thị dữ liệu trên Client.");
+            lblConnStatus.setForeground(PTIT_RED);
+        }
+        if (lblTableSummary != null) {
+            lblTableSummary.setText("● DỊCH VỤ MÁY CHỦ ĐÃ TẠM DỪNG — Đã ẩn toàn bộ danh sách sinh viên!");
+            lblTableSummary.setForeground(PTIT_RED);
+        }
+    }
+
+    private void clearPortalToUnauthenticatedState(String statusNotice) {
+        currentPortalTranscript = null;
+        if (portalTableModel != null) portalTableModel.setRowCount(0);
+        if (lblPortalHoTen != null) lblPortalHoTen.setText(statusNotice);
+        if (lblPortalMaSV != null) lblPortalMaSV.setText("---");
+        if (lblPortalLop != null) lblPortalLop.setText("---");
+        if (lblPortalKhoa != null) lblPortalKhoa.setText("---");
+        if (lblPortalCredits != null) lblPortalCredits.setText("---");
+        if (lblPortalGpa10 != null) lblPortalGpa10.setText("---");
+        if (lblPortalGpa4 != null) lblPortalGpa4.setText("---");
+        if (lblPortalRank != null) lblPortalRank.setText("[CHƯA ĐĂNG NHẬP]");
     }
 
     private void handleConnectDb() {
@@ -957,9 +1001,11 @@ public class ClientGUI extends JFrame {
                 currentRole = UserRole.STUDENT;
                 currentUserAccount = null;
                 updateRoleUI();
+                loadAllStudents();
+                clearPortalToUnauthenticatedState("[CHƯA ĐĂNG NHẬP — VUI LÒNG ĐĂNG NHẬP]");
                 JOptionPane.showMessageDialog(this,
-                        "Đã đăng xuất. Hệ thống chuyển về Chế độ Học sinh (Chỉ xem).",
-                        "Thông Báo", JOptionPane.INFORMATION_MESSAGE);
+                        "Đã đăng xuất. Toàn bộ dữ liệu đã được ẩn để bảo mật — Vui lòng đăng nhập lại khi cần tra cứu.",
+                        "Thông Báo Đăng Xuất", JOptionPane.INFORMATION_MESSAGE);
             } else if (choice == 1) {
                 openAuthAndRegistrationDialog(2);
             }
@@ -1187,70 +1233,17 @@ public class ClientGUI extends JFrame {
     }
 
     public void switchDemoRole(UserRole role, String defaultId) {
-        if (role == UserRole.STUDENT) {
-            if (client != null) {
-                client.logout();
-            }
-            this.currentRole = UserRole.STUDENT;
-            this.currentUserAccount = null;
-            updateRoleUI();
-            if (mainTabbedPane != null) {
-                mainTabbedPane.setSelectedIndex(0);
-            }
-            loadStudentPortal(defaultId != null && !defaultId.isEmpty() ? defaultId : "SV001");
-        } else if (role == UserRole.TEACHER) {
-            this.currentUserAccount = new UserAccount("giangvien", "ThS. Giảng Viên Mạng", UserAccount.Role.GIANGVIEN, "");
-            this.currentRole = UserRole.TEACHER;
-            updateRoleUI();
-            if (mainTabbedPane != null) {
-                mainTabbedPane.setSelectedIndex(1);
-            }
-            loadAllStudents();
-            if (client != null) {
-                new SwingWorker<UserAccount, Void>() {
-                    @Override
-                    protected UserAccount doInBackground() throws Exception {
-                        return client.login("giangvien", "ptit123");
-                    }
-                    @Override
-                    protected void done() {
-                        try {
-                            UserAccount acc = get();
-                            if (acc != null) {
-                                currentUserAccount = acc;
-                                updateRoleUI();
-                            }
-                        } catch (Exception ignored) {}
-                    }
-                }.execute();
-            }
-        } else if (role == UserRole.ADMIN) {
-            this.currentUserAccount = new UserAccount("admin", "Quản Trị Viên Hệ Thống", UserAccount.Role.ADMIN, "");
-            this.currentRole = UserRole.ADMIN;
-            updateRoleUI();
-            if (mainTabbedPane != null) {
-                mainTabbedPane.setSelectedIndex(1);
-            }
-            loadAllStudents();
-            if (client != null) {
-                new SwingWorker<UserAccount, Void>() {
-                    @Override
-                    protected UserAccount doInBackground() throws Exception {
-                        return client.login("admin", "admin123");
-                    }
-                    @Override
-                    protected void done() {
-                        try {
-                            UserAccount acc = get();
-                            if (acc != null) {
-                                currentUserAccount = acc;
-                                updateRoleUI();
-                            }
-                        } catch (Exception ignored) {}
-                    }
-                }.execute();
-            }
+        if (client != null) {
+            client.logout();
         }
+        this.currentRole = UserRole.STUDENT;
+        this.currentUserAccount = null;
+        updateRoleUI();
+        if (mainTabbedPane != null) {
+            mainTabbedPane.setSelectedIndex(role == UserRole.STUDENT ? 0 : 1);
+        }
+        loadAllStudents();
+        clearPortalToUnauthenticatedState("[CHƯA ĐĂNG NHẬP — VUI LÒNG ĐĂNG NHẬP]");
     }
 
     private JMenuBar createDemoMenuBar() {
@@ -1554,6 +1547,15 @@ public class ClientGUI extends JFrame {
 
     private void loadAllStudents() {
         if (client == null) return;
+        if (currentUserAccount == null || client.getSessionToken() == null) {
+            currentStudentList = new ArrayList<>();
+            if (tableModel != null) tableModel.setRowCount(0);
+            if (lblTableSummary != null) {
+                lblTableSummary.setText("● CHƯA ĐĂNG NHẬP: Vui lòng nhấn [Tài Khoản & Vai Trò ▼] ở góc phải trên để Đăng nhập xem dữ liệu!");
+                lblTableSummary.setForeground(PTIT_RED);
+            }
+            return;
+        }
         String query = txtSearchQuery != null ? txtSearchQuery.getText().trim() : "";
         new SwingWorker<com.qlsv.model.PageResult<StudentResult>, Void>() {
             @Override
@@ -1573,11 +1575,18 @@ public class ClientGUI extends JFrame {
                 } catch (Exception ex) {
                     currentStudentList = new ArrayList<>();
                     tableModel.setRowCount(0);
+                    String errMsg = ex.getMessage() != null ? ex.getMessage() : "";
+                    if (errMsg.contains("Hết thời gian chờ") || errMsg.contains("Timeout")) {
+                        handleServerStoppedFreeze();
+                        return;
+                    }
                     if (lblTableSummary != null) {
-                        String errMsg = ex.getMessage() != null ? ex.getMessage() : "";
                         if (errMsg.contains("CHƯA MỞ KHÓA BẢO MẬT DES")) {
                             lblTableSummary.setText("● CHỜ MỞ KHÓA DES TRÊN SERVER: Quản trị viên cần nhập Khóa DES (8 ký tự) trên Máy chủ để giải mã danh sách!");
                             lblTableSummary.setForeground(new Color(210, 110, 0));
+                        } else if (errMsg.contains("YÊU CẦU ĐĂNG NHẬP")) {
+                            lblTableSummary.setText("● " + errMsg);
+                            lblTableSummary.setForeground(PTIT_RED);
                         } else if (errMsg.contains("Sai khóa") || errMsg.contains("BadPaddingException")) {
                             lblTableSummary.setText("● LỖI GIẢI MÃ CSDL: Sai khóa DES trên Server — Đã khóa hiển thị thông tin!");
                             lblTableSummary.setForeground(PTIT_RED);
@@ -2178,17 +2187,17 @@ public class ClientGUI extends JFrame {
                 BorderFactory.createEmptyBorder(6, 10, 6, 10)
         ));
 
-        lblPortalHoTen = new JLabel("Vũ Khánh Bích");
+        lblPortalHoTen = new JLabel("[CHƯA ĐĂNG NHẬP — VUI LÒNG ĐĂNG NHẬP]");
         lblPortalHoTen.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblPortalHoTen.setForeground(PTIT_RED);
 
-        lblPortalMaSV = new JLabel("SV001");
+        lblPortalMaSV = new JLabel("---");
         lblPortalMaSV.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
-        lblPortalLop = new JLabel("D21CQCN01-N");
+        lblPortalLop = new JLabel("---");
         lblPortalLop.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 
-        lblPortalKhoa = new JLabel("CNTT 1");
+        lblPortalKhoa = new JLabel("---");
         lblPortalKhoa.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 
         infoCard.add(new JLabel("Họ và Tên:"));
@@ -2204,10 +2213,10 @@ public class ClientGUI extends JFrame {
         JPanel kpiContainer = new JPanel(new GridLayout(1, 4, 6, 0));
         kpiContainer.setOpaque(false);
 
-        lblPortalCredits = new JLabel("15 / 132 TC", SwingConstants.CENTER);
-        lblPortalGpa10 = new JLabel("8.52 / 10.0", SwingConstants.CENTER);
-        lblPortalGpa4 = new JLabel("3.60 / 4.00", SwingConstants.CENTER);
-        lblPortalRank = new JLabel("Xuất sắc", SwingConstants.CENTER);
+        lblPortalCredits = new JLabel("---", SwingConstants.CENTER);
+        lblPortalGpa10 = new JLabel("---", SwingConstants.CENTER);
+        lblPortalGpa4 = new JLabel("---", SwingConstants.CENTER);
+        lblPortalRank = new JLabel("[CHƯA ĐĂNG NHẬP]", SwingConstants.CENTER);
 
         kpiContainer.add(createKpiCard("TÍN CHỈ", lblPortalCredits, new Color(0, 123, 255)));
         kpiContainer.add(createKpiCard("ĐTB HỆ 10", lblPortalGpa10, new Color(111, 66, 193)));
@@ -2873,6 +2882,10 @@ public class ClientGUI extends JFrame {
 
     public void loadStudentPortal(String maSv) {
         if (client == null || maSv == null || maSv.trim().isEmpty()) return;
+        if (currentUserAccount == null || client.getSessionToken() == null) {
+            clearPortalToUnauthenticatedState("[CHƯA ĐĂNG NHẬP — VUI LÒNG ĐĂNG NHẬP]");
+            return;
+        }
         final String targetMaSv = maSv.trim().toUpperCase();
         new SwingWorker<StudentTranscript, Void>() {
             @Override
@@ -2889,9 +2902,16 @@ public class ClientGUI extends JFrame {
                     currentPortalTranscript = null;
                     if (portalTableModel != null) portalTableModel.setRowCount(0);
                     String errMsg = ex.getMessage() != null ? ex.getMessage() : "";
+                    if (errMsg.contains("Hết thời gian chờ") || errMsg.contains("Timeout")) {
+                        handleServerStoppedFreeze();
+                        return;
+                    }
                     if (errMsg.contains("Không tìm thấy sinh viên")) {
                         if (lblPortalHoTen != null) lblPortalHoTen.setText("[KHÔNG TÌM THẤY MÃ SV: " + targetMaSv + "]");
                         if (lblPortalRank != null) lblPortalRank.setText("Không tồn tại");
+                    } else if (errMsg.contains("YÊU CẦU ĐĂNG NHẬP")) {
+                        clearPortalToUnauthenticatedState("[CHƯA ĐĂNG NHẬP — VUI LÒNG ĐĂNG NHẬP]");
+                        return;
                     } else if (errMsg.contains("QUYỀN RIÊNG TƯ")) {
                         if (lblPortalHoTen != null) lblPortalHoTen.setText("[TỪ CHỐI: CHỈ XEM HỒ SƠ CÁ NHÂN]");
                         if (lblPortalRank != null) lblPortalRank.setText("Đã chặn IDOR");

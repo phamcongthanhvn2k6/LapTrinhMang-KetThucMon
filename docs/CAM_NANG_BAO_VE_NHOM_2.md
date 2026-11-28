@@ -94,3 +94,4 @@
 * **Câu hỏi vấn đáp trọng tâm:**
   - *Hỏi:* **Nếu người dùng nhập ký tự `|` vào ô Lý do phúc khảo thì giao thức RUDP có bị lỗi tách chuỗi `split("\\|")` không?**
     - *Đáp:* Không, vì hàm `InputValidator.validateAndSanitizeReasonOrNote()` (dòng 42) đã lọc và thay thế toàn bộ ký tự phân cách giao thức `|` thành `/` trước khi đóng gói và xử lý trên Server, chống hoàn toàn lỗi `Protocol Pipe-Delimiter Injection`.
+

@@ -445,10 +445,18 @@ public class ServerGUI extends JFrame implements UDPServer.ServerLogListener {
     private void toggleServer() {
         if (udpServer != null && udpServer.isRunning()) {
             udpServer.stop();
+            DatabaseManager.getInstance().setDesKeyUnlocked(false);
+            if (tableModel != null) tableModel.setRowCount(0);
+            if (dataCardLayout != null && dataCenterContainer != null) {
+                dataCardLayout.show(dataCenterContainer, "LOCKED");
+            }
+            if (lblLockedKeyDetail != null) {
+                lblLockedKeyDetail.setText("DỊCH VỤ MÁY CHỦ RUDP ĐANG TẠM DỪNG — Đã đóng băng hiển thị dữ liệu trên Server và toàn bộ Client!");
+            }
             btnStartStop.setText("KHỞI CHẠY DỊCH VỤ MÁY CHỦ");
             btnStartStop.setBackground(Color.WHITE);
             btnStartStop.setForeground(PTIT_RED);
-            lblServerStatus.setText("Trạng thái: Dịch vụ máy chủ đang tạm dừng");
+            lblServerStatus.setText("Trạng thái: Dịch vụ máy chủ đang tạm dừng (Đã đóng băng các Client)");
             lblServerStatus.setForeground(PTIT_RED);
             btnSettings.setEnabled(true);
         } else {
@@ -1427,6 +1435,7 @@ public class ServerGUI extends JFrame implements UDPServer.ServerLogListener {
                         com.qlsv.client.UDPClient benchClient = null;
                         try {
                             benchClient = new com.qlsv.client.UDPClient("127.0.0.1", serverPort);
+                            benchClient.login("giangvien", "ptit123");
                             for (int i = 0; i < packetsPerThread; i++) {
                                 String svId = String.format("SV%03d", ((threadIdx * packetsPerThread + i) % 30) + 1);
                                 benchClient.getDetailedTranscript(svId);
