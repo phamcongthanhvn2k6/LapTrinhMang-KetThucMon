@@ -9,7 +9,26 @@ import java.util.Properties;
 import com.qlsv.model.SqlConfig;
 
 /**
- * Loads and manages external database configurations from db.properties.
+ * ============================================================================
+ * FILE: DatabaseConfigLoader.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Đọc và ghi tệp cấu hình kết nối CSDL bên ngoài (`db.properties`), giúp tách biệt
+ *      hoàn toàn thông số kết nối (Host, Port, Username, Password, Active Profile) khỏi mã nguồn.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - loadConfig(): Đọc file `db.properties` tại thư mục gốc dự án, phân tích biến `db.active`
+ *      (`postgresql`, `h2`, `mysql`, `sqlserver`, `sqlite`) và trả về đối tượng `SqlConfig`.
+ *    - saveConfig(SqlConfig config): Lưu cấu hình mới người dùng chỉnh sửa trên giao diện
+ *      ServerGUI / ClientGUI xuống lại file `db.properties`.
+ *    - createDefaultConfigFile(File file): Tự động sinh file `db.properties` chuẩn nếu file
+ *      bị xóa hoặc chưa tồn tại.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Nhờ lớp này, Quản trị viên có thể chuyển đổi nóng (Hot-Switch) giữa CSDL Đám mây
+ *      Supabase PostgreSQL và CSDL Nội bộ H2 Embedded ngay trên giao diện mà không cần biên dịch lại code.
+ * ============================================================================
  */
 public class DatabaseConfigLoader {
 

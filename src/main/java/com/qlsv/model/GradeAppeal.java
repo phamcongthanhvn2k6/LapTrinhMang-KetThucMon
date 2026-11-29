@@ -3,7 +3,29 @@ package com.qlsv.model;
 import java.io.Serializable;
 
 /**
- * Mô hình Đơn Phúc Khảo Điểm Học Phần Hai Chiều (Student <-> Teacher/Academic Board).
+ * ============================================================================
+ * FILE: GradeAppeal.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (18%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Model (Data Transfer Object) biểu diễn Đơn Phúc Khảo Điểm Học Phần 2 Chiều
+ *      giữa Sinh viên (gửi đơn khiếu nại qua SUBMIT_APPEAL) và Giảng viên / Hội đồng
+ *      chấm thi (xét duyệt hoặc từ chối qua RESOLVE_APPEAL).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM / THUỘC TÍNH:
+ *    - appealId: Mã tự tăng định danh đơn phúc khảo trong bảng PhucKhaoDiem.
+ *    - studentId, courseCode: Mã sinh viên và Mã học phần cần chấm phúc khảo.
+ *    - reason: Lý do sinh viên xin phúc khảo (VD: "Em làm đủ 4 câu tự luận xin chấm lại").
+ *    - status: Trạng thái vòng đời của đơn ("CHỜ DUYỆT", "ĐÃ DUYỆT NÂNG ĐIỂM", "TỪ CHỐI").
+ *    - teacherNote: Nhận xét / kết luận chính thức của Hội đồng chấm phúc khảo.
+ *    - timestamp: Thời điểm sinh viên gửi đơn lên hệ thống.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Khi Giảng viên bấm "DUYỆT & TỰ ĐỘNG NÂNG ĐIỂM", hệ thống không chỉ đổi trạng thái
+ *      của đối tượng GradeAppeal sang "ĐÃ DUYỆT NÂNG ĐIỂM" mà còn tự động cập nhật
+ *      điểm trong bảng BangDiemChiTiet, tính lại GPA 10 / GPA 4 và phát sóng UDP Push
+ *      tức thời về màn hình Sinh viên.
+ * ============================================================================
  */
 public class GradeAppeal implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -13,8 +13,18 @@ import java.security.spec.KeySpec;
 import java.util.Base64;
 
 /**
- * Chuẩn mã hóa hiện đại AES-256-GCM (Authenticated Encryption with Associated Data)
- * kèm tương thích ngược AES-256-CBC.
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - CÔNG DỤNG FILE: Cài đặt thuật toán mã hóa xác thực hiện đại AES-256-GCM (Authenticated Encryption with Associated Data)
+ *   dùng khi Quản trị viên thực hiện Xoay khóa trực tuyến (Live Key Rotation từ DES sang AES-256).
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + deriveKey(String passkey): Dẫn xuất khóa mật mã 256-bit từ chuỗi khóa bằng PBKDF2WithHmacSHA256 (65,536 vòng lặp).
+ *   + encrypt(String strToEncrypt, String passkey): Sinh vector khởi tạo ngẫu nhiên 12-byte IV bằng SecureRandom,
+ *     mã hóa AES/GCM/NoPadding kèm thẻ xác thực 128-bit Tag và gắn tiền tố nhận diện "GCM:".
+ *   + decrypt(String strToDecrypt, String passkey): Tách 12-byte IV từ bản mã "GCM:", xác thực toàn vẹn Tag 128-bit
+ *     và giải mã về bản rõ UTF-8 (có hỗ trợ tương thích ngược với AES-CBC).
+ * =================================================================================================
  */
 public class AESEncryption {
 

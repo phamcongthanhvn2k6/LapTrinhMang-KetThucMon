@@ -15,9 +15,29 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.qlsv.database.ConnectionPool;
 
 /**
- * Data Access Object for Immutable Security & Grade Audit Trail Logging.
- * Trang bị cơ chế Lưu trữ Kép (Dual-Persistence: Cloud SQL + In-Memory Ring Buffer)
- * đảm bảo 100% thao tác hệ thống đều được ghi nhận tức thời ngay cả khi kết nối Cloud DB có độ trễ.
+ * ============================================================================
+ * FILE: AuditDAO.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (18%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object chuyên trách ghi nhận và truy xuất Nhật ký Thanh tra
+ *      Hệ thống Bất biến (Immutable Security & Grade Audit Trail).
+ *    - Trang bị cơ chế Lưu trữ Kép (Dual-Persistence: Cloud SQL + In-Memory Ring Buffer
+ *      200 bản ghi) đảm bảo 100% thao tác nhạy cảm (Đăng nhập, Sửa điểm, Khóa sổ,
+ *      Cảnh báo IDS MITM/Replay/Brute-Force, Nhập sai khóa DES) đều được ghi nhận tức thời.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - logAction(String username, String action, String details, String ipAddress):
+ *      Ghi đồng thời 1 bản ghi thanh tra vào bộ đệm RAM (CopyOnWriteArrayList) để hiển thị
+ *      tức thời 0ms và thực thi lệnh INSERT INTO AuditLog xuống CSDL Supabase PostgreSQL/H2.
+ *    - getRecentAuditLogs(int limit): Hợp nhất (Merge & Deduplicate) danh sách nhật ký từ
+ *      CSDL Cloud và bộ đệm RAM theo thứ tự mới nhất lên đầu để đổ lên Bảng Thanh Tra (Tab 2 ServerGUI).
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Bảng AuditLog trong thiết kế này là "Append-Only" (chỉ có hàm INSERT và SELECT,
+ *      tuyệt đối không có hàm UPDATE hay DELETE) nhằm chống chối bỏ trách nhiệm (Non-Repudiation)
+ *      khi kiểm toán lịch sử sửa điểm hoặc điều tra sự cố tấn công mạng.
+ * ============================================================================
  */
 public class AuditDAO {
 

@@ -8,7 +8,26 @@ import java.sql.Statement;
 import com.qlsv.database.ConnectionPool;
 
 /**
- * Data Access Object for Subject/Course operations.
+ * ============================================================================
+ * FILE: SubjectDAO.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object quản lý danh mục Học phần đào tạo (`MonHoc`) của Học viện PTIT.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - initDefaultSubjects(): Kiểm tra bảng `MonHoc` khi khởi động Server; nếu trống sẽ tự động
+ *      nạp 5 học phần chuẩn ngành CNTT (mỗi môn 3 tín chỉ):
+ *      + INT1339: Lập Trình Mạng (3 TC)
+ *      + INT1340: Mã Hóa & An Toàn Thông Tin (3 TC)
+ *      + INT1310: Cơ Sở Dữ Liệu SQL (3 TC)
+ *      + INT1306: Cấu Trúc Dữ Liệu & Giải Thuật (3 TC)
+ *      + INT1332: Kiến Trúc Máy Tính (3 TC)
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Cột `SoTinChi` trong bảng `MonHoc` được dùng làm trọng số khi tính Điểm trung bình
+ *      tích lũy đa học phần (Credit-Weighted GPA) trong `TranscriptDAO` và `StudentResult`.
+ * ============================================================================
  */
 public class SubjectDAO {
 

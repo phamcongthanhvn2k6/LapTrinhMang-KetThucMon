@@ -5,10 +5,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Hồ sơ Bảng điểm Tín chỉ Sinh viên.
- * Tách biệt rõ:
- * - Tín chỉ đăng ký (registeredCredits): Tổng số tín chỉ các môn đã học.
- * - Tín chỉ tích lũy (totalCredits / accumulatedCredits): Chỉ tính các học phần ĐẠT (Điểm chữ từ D trở lên, không bị F).
+ * ============================================================================
+ * FILE: StudentTranscript.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Model đại diện cho Hồ sơ Bảng điểm Tín chỉ Tổng hợp (Academic Transcript)
+ *      của một sinh viên qua tất cả các học phần đã đăng ký.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - addCourseGrade(CourseGrade grade): Thêm một học phần vào bảng điểm và tự động
+ *      gọi `recalculateGpa()`.
+ *    - recalculateGpa(): Tính Điểm trung bình tích lũy hệ 10 (`cumulativeGpa10`),
+ *      hệ 4 (`cumulativeGpa4`), Tổng số tín chỉ đăng ký (`registeredCredits`),
+ *      Tổng số tín chỉ tích lũy đạt (`totalCredits` - chỉ cộng các môn từ điểm D trở lên),
+ *      và Xếp loại học lực toàn khóa (`academicRank`).
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Phân biệt rõ 2 khái niệm học vụ chuẩn đại học:
+ *      + `registeredCredits` (Tín chỉ đăng ký): Tổng tín chỉ của mọi môn đã học (kể cả môn bị F),
+ *        dùng làm mẫu số khi tính GPA học kỳ để phản ánh đúng kết quả học tập.
+ *      + `totalCredits` (Tín chỉ tích lũy): Chỉ cộng số tín chỉ của các môn ĐẠT (`gpa4 > 0`
+ *        và điểm chữ khác `F`) để xét điều kiện tích lũy tốt nghiệp.
+ * ============================================================================
  */
 public class StudentTranscript implements Serializable {
     private static final long serialVersionUID = 1L;

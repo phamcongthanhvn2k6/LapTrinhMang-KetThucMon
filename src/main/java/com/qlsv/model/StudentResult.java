@@ -3,12 +3,34 @@ package com.qlsv.model;
 import java.io.Serializable;
 
 /**
- * Kết quả Học tập & Xét Học vụ Sinh viên theo Quy chế Đào tạo Tín chỉ Đại học (PTIT / Bộ GD&ĐT).
- * Trọng số: Chuyên cần (10%) + Giữa kỳ (20%) + Thi kết thúc học phần (70%).
- * Áp dụng quy tắc đồng nhất toàn hệ thống:
- * - Cấm thi khi Điểm Chuyên Cần < 5.0 (Bao gồm cả trường hợp 0.0 điểm)
- * - Điểm liệt bài thi kết thúc khi Điểm Thi < 4.0 (Bao gồm cả trường hợp 0.0 điểm)
- * - Cảnh báo học vụ 3 mức & Xét Học bổng Khuyến khích Học tập (KKHT).
+ * ============================================================================
+ * FILE: StudentResult.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Model trung tâm biểu diễn Kết quả Học tập, Điểm tích lũy, Xếp loại Học lực,
+ *      Cảnh báo Học vụ và Xét Học bổng KKHT của Sinh viên theo Quy chế Đào tạo Tín chỉ
+ *      Đại học (Học viện Công nghệ Bưu chính Viễn thông - PTIT / Bộ GD&ĐT).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - calculateWeightedCourseScore(double cc, double gk, double ck): Tính điểm tổng kết
+ *      học phần theo công thức trọng số `10% Chuyên cần + 20% Giữa kỳ + 70% Cuối kỳ`,
+ *      làm tròn chuẩn 2 chữ số thập phân.
+ *    - isDisqualifiedFromExam() / isFailingFinalExam(): Kiểm tra quy tắc Cấm thi (`CC < 5.0`)
+ *      và Điểm liệt bài thi kết thúc (`CK < 4.0`). Nếu vi phạm một trong hai, môn học
+ *      bị điểm chữ `F` (`GPA = 0.0`, trạng thái `HỌC LẠI`) bất kể điểm trung bình >= 4.0.
+ *    - getGpa4() / getLetterGrade(): Quy đổi điểm hệ 10 sang Thang điểm chữ (`A+, A, B+, B, C+, C, D+, D, F`)
+ *      và Thang điểm 4.0 chuẩn PTIT (`4.0, 3.7, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.0`).
+ *    - getAcademicWarningStatus(): Phân loại trạng thái học vụ (Bình thường, Cảnh báo Mức 1,
+ *      Cảnh báo Mức 2, Cảnh báo Mức 3 - Buộc thôi học).
+ *    - getScholarshipStatus(): Xét Học bổng Khuyến khích Học tập (Loại Xuất sắc >= 3.6,
+ *      Loại Giỏi >= 3.2, yêu cầu không có môn nào bị F / Học lại).
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Khi sinh viên có bảng điểm đa học phần (`BangDiemChiTiet`), `StudentResult` tự động
+ *      đồng bộ `cumulativeGpa10` và `cumulativeGpa4` theo trung bình có trọng số tín chỉ
+ *      của tất cả các môn đã học.
+ * ============================================================================
  */
 public class StudentResult implements Serializable {
     private static final long serialVersionUID = 1L;

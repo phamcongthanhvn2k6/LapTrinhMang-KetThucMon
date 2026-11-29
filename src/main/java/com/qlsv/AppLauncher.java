@@ -10,9 +10,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Trung Tâm Điều Hành & Trình Diễn Hệ Thống Phân Tán (PTIT Demo Hub)
- * Quản lý vòng đời tất cả các cửa sổ Server & Client, hỗ trợ chế độ Demo song song đa vai trò
- * không cần tắt ứng dụng hay khởi động lại mã nguồn.
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - CÔNG DỤNG FILE: Trung tâm Điều hành & Khởi chạy Hệ thống Phân tán (Main Entry Point & Demo Hub).
+ *   Cho phép mở riêng lẻ hoặc mở song song cùng lúc 3 cửa sổ (Máy chủ RUDP + Phân hệ Giảng viên + Cổng Sinh viên)
+ *   và tự động chia bố cục màn hình (Tiling Layout) phục vụ báo cáo đồ án trực quan.
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + main() & showLauncher(): Khởi tạo giao diện FlatLaf và hiển thị bảng điều khiển trung tâm PTIT Demo Hub.
+ *   + launchDemoParallelLayout(): Tự động bật và xếp song song 3 cửa sổ (Server bên trái, Giảng viên phải trên, Sinh viên phải dưới).
+ *   + launchOrFocusServer(), launchStudentClient(), launchTeacherClient(): Khởi tạo hoặc đưa cửa sổ phân hệ lên tiền cảnh.
+ *   + tileAllWindows(): Tính toán kích thước màn hình và chia tỷ lệ 42% (Server) - 58% (2 cửa sổ Client).
+ *   + closeAllDemoWindows(): Đóng và giải phóng tài nguyên toàn bộ các cửa sổ con.
+ * =================================================================================================
  */
 public class AppLauncher {
 

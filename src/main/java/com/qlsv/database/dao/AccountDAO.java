@@ -10,7 +10,33 @@ import com.qlsv.model.UserAccount;
 import com.qlsv.security.PasswordHasher;
 
 /**
- * Data Access Object for Account & Authentication.
+ * ============================================================================
+ * FILE: AccountDAO.java
+ * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (8%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object quản lý bảng TaiKhoan và thực thi các nghiệp vụ
+ *      Xác thực (LOGIN), Đăng ký tài khoản sinh viên (REGISTER_ACCOUNT) và
+ *      Khôi phục mật khẩu (RESET_PASSWORD).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - initDefaultAccounts(): Khởi tạo các tài khoản mẫu mặc định (admin, giangvien, student/B21DCCN001)
+ *      với mật khẩu đã băm PBKDF2+Salt nếu bảng TaiKhoan đang trống.
+ *    - insertUserAccount(...): Tạo hoặc cập nhật tài khoản mới kèm sinh Salt và băm PBKDF2.
+ *    - authenticateUser(String username, String rawPassword): Truy vấn tài khoản từ DB,
+ *      kiểm tra mật khẩu bằng PasswordHasher.verifyPassword() và tự động chuẩn hóa
+ *      Mã SV liên kết (linkedStudentId) cho tài khoản Sinh viên.
+ *    - registerAccount(UserAccount newAcc, String rawPassword): Kiểm tra tính hợp lệ khi đăng ký
+ *      (chặn trùng TenDangNhap, bắt buộc Mã SV phải tồn tại trong hồ sơ nhà trường, và chặn
+ *      1 Mã SV đăng ký nhiều tài khoản khác nhau).
+ *    - resetPassword(String username, String emailOrStudentId, String newRawPassword):
+ *      Xác minh khớp TenDangNhap + Email (hoặc Mã SV) trước khi cấp lại mật khẩu mới.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Khi trả đối tượng UserAccount về cho Client sau khi đăng nhập thành công,
+ *      hàm authenticateUser() luôn xóa trắng `passwordHash = ""` và `salt = ""` để tuyệt đối
+ *      không lộ thông tin mật mã trên đường truyền mạng UDP.
+ * ============================================================================
  */
 public class AccountDAO {
 

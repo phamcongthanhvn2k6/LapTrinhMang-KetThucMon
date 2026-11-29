@@ -24,6 +24,31 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN ĐỒNG PHỤ TRÁCH THEO TAB ĐỘC LẬP:
+ *   + PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - 35%): Phụ trách Khung điều khiển Server RUDP,
+ *     Tab 1 (Kiểm chứng Mã hóa CSDL DES/AES-256, Mở khóa DES 8-byte thủ công, Màn hình khóa Zero-Leakage Lockout,
+ *     Xoay khóa trực tuyến Live Key Rotation, Sao lưu/Khôi phục Snapshot HMAC), Phòng thí nghiệm Chaos Simulator,
+ *     Đo kiểm chịu tải Stress Benchmark 50 gói đa luồng, 4 nút Kiểm thử xâm nhập IDS và Tab 4 (Nhật ký hệ thống).
+ *   + NGUYỄN DUY QUANG NHẬT (Mã SV: N24DTCN119 - 18%): Phụ trách Bảng Nhật ký Thanh tra Bất biến (Tab 2 Audit Table)
+ *     kết nối trực tiếp với cơ chế Lưu trữ Kép (Dual-Persistence AuditDAO).
+ *   + NGUYỄN QUANG HOÀNG (Mã SV: N24DTCN032 - 13%): Phụ trách Tab 3 (Biểu đồ Kép JFreeChart: Biểu đồ Tròn tỷ lệ
+ *     xếp loại học lực CPA hệ 4 & Biểu đồ Cột phổ điểm tổng kết học phần thang 10).
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + initUI(): Khởi tạo bố cục 4 Tab quản trị Máy chủ và tự động mở cổng RUDP 9876 ở chế độ Khóa bảo mật DES ban đầu.
+ *   + toggleServer(): Bật/Tắt dịch vụ Máy chủ RUDP; khi tạm dừng sẽ tự động phát tín hiệu [SERVER_STOPPED] đóng băng các Client.
+ *   + handleApplyInlineDesKey(): Kiểm tra khóa DES đúng 8 bytes và giải mã thử toàn bộ bản ghi; nếu sai khóa sẽ kích hoạt
+ *     màn hình phong tỏa dữ liệu (LOCKED CardLayout) trên cả Server và Client.
+ *   + handleLiveKeyRotation(): Xoay khóa và tái mã hóa ACID toàn bộ CSDL giữa DES (56-bit) và AES-256-GCM.
+ *   + handleBackupSnapshot() & handleRestoreSnapshot(): Xuất và khôi phục bản sao lưu JSON có xác thực chữ ký HMAC-SHA256.
+ *   + simulateMitmTamperingAttack(), simulateReplayAttack(), simulateBruteForceAttack(), simulateSpamFloodAttack():
+ *     Bộ 4 công cụ giả lập tấn công mạng trực tiếp để kiểm chứng khả năng phòng thủ của Tường lửa IDS RUDP.
+ *   + runRudpStressBenchmark(): Bắn 50 gói tin RUDP song song trên 5 luồng để đo Throughput (pkt/s) và độ trễ RTT (ms).
+ *   + updateChartFromCounts(): Vẽ lại Biểu đồ Kép JFreeChart (PieChart + BarChart) theo thời gian thực.
+ * =================================================================================================
+ */
 public class ServerGUI extends JFrame implements UDPServer.ServerLogListener {
 
     public static final Color PTIT_RED = new Color(200, 16, 46);       // #C8102E

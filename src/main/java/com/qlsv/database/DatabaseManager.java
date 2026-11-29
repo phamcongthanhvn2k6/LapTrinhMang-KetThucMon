@@ -8,8 +8,33 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Central Database Facade & Lifecycle Manager.
- * Orchestrates connection pooling via HikariCP and delegates persistence to specialized DAOs.
+ * ============================================================================
+ * FILE: DatabaseManager.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Facade trung tâm (Singleton) điều phối toàn bộ tầng Cơ sở dữ liệu của hệ thống.
+ *    - Kết nối HikariCP ConnectionPool với 5 lớp DAO chuyên biệt (StudentDAO, SubjectDAO,
+ *      TranscriptDAO, AccountDAO, AuditDAO), đồng thời kiểm soát Cổng Khóa Giải Mã DES
+ *      (Zero-Trust DES Key Unlock Gate).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - connect(SqlConfig config): Khởi tạo HikariCP Pool, tự động dựng Schema 5 bảng
+ *      (MonHoc, SinhVien, BangDiemChiTiet, TaiKhoan, AuditLog, PhucKhaoDiem) và nạp dữ liệu mẫu.
+ *    - ensureDesKeyUnlocked(): Chốt chặn bảo mật kiểm tra xem Quản trị viên đã nhập đúng
+ *      khóa DES 8-byte trên ServerGUI chưa; nếu đang bị khóa (`desKeyUnlocked == false`),
+ *      mọi truy vấn đọc/ghi điểm từ cả Server lẫn Client đều bị từ chối.
+ *    - verifyDesKeyAgainstStoredData(String candidateKey): Kiểm tra thực tế khóa DES người dùng
+ *      nhập bằng cách giải mã thử toàn bộ bản ghi trong CSDL trước khi mở khóa giao diện.
+ *    - rotateDatabaseEncryptionScheme(boolean toAes256): Thực thi Xoay khóa & Tái mã hóa trực tiếp
+ *      toàn bộ CSDL giữa chuẩn DES và chuẩn AES-256-GCM trong một Transaction.
+ *    - exportJsonSnapshot(File targetFile): Xuất bản sao lưu (Disaster Recovery Snapshot)
+ *      toàn bộ hồ sơ sinh viên đã giải mã ra file JSON.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Mẫu thiết kế: Sử dụng đồng thời Singleton Pattern (đảm bảo duy nhất 1 trình quản lý DB)
+ *      và Facade Pattern (gom các DAO phức tạp về một đầu mối giao tiếp duy nhất cho UDPServer).
+ * ============================================================================
  */
 public class DatabaseManager {
 

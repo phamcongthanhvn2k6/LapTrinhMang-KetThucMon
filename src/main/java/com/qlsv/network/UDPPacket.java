@@ -6,6 +6,27 @@ import com.qlsv.security.SecurityManager;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+/**
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - CÔNG DỤNG FILE: Cấu trúc khung gói tin tầng ứng dụng RUDP 2.0 (Reliable UDP Packet Frame).
+ *   Đảm nhận đóng gói JSON, nén tự động GZIP (> 512 bytes) chống phân mảnh MTU, ký số toàn vẹn
+ *   11 trường bằng HMAC-SHA256 và kiểm tra cửa sổ thời gian chống tấn công phát lại (Anti-Replay +-5 phút).
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + createPing() / createPong(): Khởi tạo gói tin kiểm tra kết nối và đo độ trễ mạng RTT (ms).
+ *   + createLogin() / createRegisterAccount() / createChangePassword(): Đóng gói thông tin xác thực tài khoản.
+ *   + createAddStudent() / createUpdateRequest() / createDeleteRequest(): Đóng gói lệnh CRUD sinh viên kèm Session Token.
+ *   + createUpdateCourseGrade() / createSubmitGradeAppeal() / createResolveGradeAppeal(): Đóng gói nghiệp vụ điểm & phúc khảo.
+ *   + createDownloadCourseMaterial() / createCourseMaterialChunk(): Hỗ trợ truyền tệp đề cương phân mảnh (Chunked Stream).
+ *   + buildCanonicalSigningString(): Ghép nối chuẩn hóa toàn bộ 11 trường header + token + payload để ký HMAC.
+ *   + signPacket() & verifyIntegrity(): Ký và xác thực chữ ký HMAC-SHA256 (chặn tuyệt đối gói tin không chữ ký hoặc bị sửa MITM).
+ *   + isReplayValid(): Kiểm tra Timestamp của gói tin nằm trong cửa sổ +-5 phút chống Replay Attack.
+ *   + toBytes() & fromBytes(): Tuần tự hóa đối tượng sang mảng byte (tự động nén/giải nén GZIP thông qua magic byte 0x1F 0x8B).
+ * - ĐIỂM CẦN LƯU Ý KHI VẤN ĐÁP:
+ *   + Hàm toBytesWithoutResigning() chỉ dùng riêng cho bộ Kiểm thử xâm nhập IDS (giả lập kẻ gian sửa payload mà không ký lại được HMAC).
+ * =================================================================================================
+ */
 public class UDPPacket {
     private static final Gson gson = new Gson();
     private static final long MAX_REPLAY_DRIFT_MS = 5 * 60 * 1000L; // 5 minutes anti-replay window

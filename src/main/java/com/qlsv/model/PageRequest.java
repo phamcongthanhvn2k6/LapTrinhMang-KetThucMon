@@ -3,7 +3,23 @@ package com.qlsv.model;
 import java.io.Serializable;
 
 /**
- * Request payload for paginated queries over UDP.
+ * ============================================================================
+ * FILE: PageRequest.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Model đóng gói yêu cầu Truy vấn Phân trang (Pagination Request) gửi từ
+ *      Client lên Server qua gói tin `GET_STUDENTS_PAGE`.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM / THUỘC TÍNH:
+ *    - page: Số thứ tự trang cần lấy (bắt đầu từ 1).
+ *    - pageSize: Số lượng bản ghi tối đa trên 1 trang (mặc định 20 sinh viên/trang).
+ *    - query: Từ khóa lọc/tìm kiếm kết hợp phân trang.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Phân trang giúp giảm kích thước gói tin UDP khi danh sách sinh viên lên tới hàng nghìn
+ *      hồ sơ, kết hợp cùng cơ chế cắt mảnh RUDP Chunking đảm bảo không bao giờ vượt ngưỡng MTU.
+ * ============================================================================
  */
 public class PageRequest implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -2,6 +2,29 @@ package com.qlsv.model;
 
 import java.io.Serializable;
 
+/**
+ * ============================================================================
+ * FILE: UserAccount.java
+ * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (8%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Model đại diện cho Tài khoản Người dùng trong hệ thống phân quyền RBAC
+ *      gồm 3 vai trò (Role): ADMIN (Quản trị viên), GIANGVIEN (Giảng viên),
+ *      và HOCSINH (Học sinh / Sinh viên).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM / THUỘC TÍNH:
+ *    - enum Role: Định nghĩa 3 cấp độ quyền hạn truy cập hệ thống.
+ *    - username: Tên đăng nhập duy nhất (Primary Key của bảng TaiKhoan).
+ *    - passwordHash & salt: Chuỗi băm mật khẩu PBKDF2-HMAC-SHA256 và muối 16-byte.
+ *    - studentId: Mã sinh viên liên kết (dùng cho cơ chế Anti-IDOR để khóa quyền Sinh viên
+ *      chỉ được phép xem đúng hồ sơ điểm của mã sinh viên này).
+ *    - fullName, email: Họ tên hiển thị và Email dùng để xác minh khi Quên mật khẩu.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Thuộc tính `studentId` là cầu nối giữa bảng `TaiKhoan` và bảng `SinhVien`.
+ *      Mỗi mã sinh viên chỉ được phép liên kết với tối đa 1 tài khoản tự đăng ký.
+ * ============================================================================
+ */
 public class UserAccount implements Serializable {
     private static final long serialVersionUID = 1L;
 

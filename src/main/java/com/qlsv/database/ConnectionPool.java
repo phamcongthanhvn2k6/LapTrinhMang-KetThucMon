@@ -8,8 +8,30 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**
- * High-performance Thread-Safe Connection Pool using HikariCP.
- * Provides independent connections to concurrent UDP Server worker threads.
+ * ============================================================================
+ * FILE: ConnectionPool.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Quản lý Hồ kết nối Cơ sở dữ liệu đa luồng hiệu năng cao (HikariCP Connection Pool).
+ *    - Hỗ trợ đa hệ quản trị CSDL (Multi-Dialect JDBC): Supabase Cloud PostgreSQL,
+ *      H2 Embedded (Dual-Mode), MySQL, SQL Server, và SQLite.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - init(SqlConfig config): Đóng Pool cũ (nếu có), lắp ráp chuỗi JDBC URL tương ứng với
+ *      hệ quản trị CSDL được chọn và khởi tạo HikariDataSource (MaximumPoolSize = 15,
+ *      MinimumIdle = 2).
+ *    - getConnection(): Cấp phát 1 kết nối JDBC rảnh từ Pool cho luồng Worker của UDPServer.
+ *    - isConnected(): Kiểm tra trạng thái hoạt động của HikariDataSource.
+ *    - closePool(): Giải phóng toàn bộ kết nối khi tắt Máy chủ hoặc chuyển đổi CSDL.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Khi kết nối tới Supabase Transaction Pooler (Cổng 6543 / PgBouncer), hàm init()
+ *      đã cấu hình `prepareThreshold=0` trên JDBC URL để tránh lỗi trùng tên PreparedStatement
+ *      giữa các phiên giao dịch đám mây.
+ *    - Khi rớt mạng Internet, Server tự động kích hoạt cơ chế Auto-Fallback chuyển từ
+ *      POSTGRESQL về H2_EMBEDDED giúp buổi bảo vệ đồ án không bao giờ bị gián đoạn.
+ * ============================================================================
  */
 public class ConnectionPool {
 

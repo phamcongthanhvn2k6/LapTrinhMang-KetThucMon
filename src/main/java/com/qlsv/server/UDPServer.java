@@ -25,12 +25,25 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Máy chủ RUDP 2.0 Phân Tán Đa Luồng:
- * - Xác thực chữ ký số gói tin HMAC-SHA256 & Chống tấn công phát lại (Anti-Replay)
- * - Chống Brute-force Rate-Limiting & Phân quyền RBAC + Khóa sổ điểm học kỳ (Gradebook Lock)
- * - Lưu vết Thanh tra biến động điểm số (Immutable Grade Audit Trail: OldScore -> NewScore)
- * - Kênh đẩy thông báo thời gian thực Full-Duplex (UDP Server-Push Notification)
- * - Bộ giả lập mạng chập chờn (Network Chaos Simulator: Packet Loss & Latency)
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - CÔNG DỤNG FILE: Máy chủ RUDP 2.0 Phân Tán Đa Luồng (ThreadPoolExecutor 20 Workers trên cổng UDP 9876).
+ *   Xử lý toàn bộ yêu cầu từ các máy trạm UDPClient, kiểm tra bảo mật 5 lớp (HMAC-SHA256, Anti-Replay,
+ *   Anti-Spam Rate Limiter, Zero-Trust RBAC, Anti-IDOR Privacy) và điều phối kênh đẩy Full-Duplex UDP Server-Push.
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + start(): Khởi tạo DatagramSocket(port), bể luồng 20 Workers, tự động nạp cấu hình CSDL HikariCP và lắng nghe gói UDP.
+ *   + stop(): Phát sự kiện [SERVER_STOPPED] đóng băng toàn bộ Client, giải phóng ThreadPool và đóng cổng mạng an toàn.
+ *   + broadcastPushEvent(String eventType, String msg, String payload): Đẩy thông báo thời gian thực (UDP Server-Push)
+ *     xuống tất cả các Client đã đăng ký kênh lắng nghe bất đồng bộ.
+ *   + processPacket(byte[] data, int length, InetAddress addr, int port): Luồng xử lý trung tâm cho từng gói tin:
+ *       (1) Giả lập trễ mạng & rớt gói (Network Chaos Simulator) để kiểm chứng cơ chế ARQ.
+ *       (2) Xác thực chữ ký số HMAC-SHA256 (chặn MITM) và kiểm tra Timestamp (chặn Replay Attack).
+ *       (3) Kiểm tra bộ đệm Idempotent LRU Cache (responseCache 500 UUID) chống thực thi trùng lệnh ghi khi mất gói ACK.
+ *       (4) Kiểm tra Tường lửa Chống Spam / DoS Flood (Sliding Window 120 gói/10s, 18 lệnh ghi/10s & Action Cooldown).
+ *       (5) Kiểm tra Zero-Trust Session Token RBAC và Anti-IDOR trước khi gọi DatabaseManager thực thi nghiệp vụ.
+ *   + sendPacket(UDPPacket resp, int seq, InetAddress addr, int port): Gán AckNum = SeqNum, ký HMAC-SHA256, nén GZIP và gửi phản hồi.
+ * =================================================================================================
  */
 public class UDPServer {
 

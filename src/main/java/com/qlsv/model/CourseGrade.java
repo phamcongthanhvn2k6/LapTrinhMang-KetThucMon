@@ -3,10 +3,27 @@ package com.qlsv.model;
 import java.io.Serializable;
 
 /**
- * Mô hình Điểm Học Phần Tín Chỉ Chuẩn Đại Học (PTIT):
- * - Trọng số: 10% Chuyên cần + 20% Giữa kỳ + 70% Thi kết thúc (hoặc 30% Quá trình + 70% Thi).
- * - Quy tắc Cấm thi: Chuyên cần < 5.0 -> Điểm chữ F (GPA = 0.0, HỌC LẠI).
- * - Quy tắc Điểm liệt: Điểm thi kết thúc < 4.0 -> Điểm chữ F (GPA = 0.0, HỌC LẠI).
+ * ============================================================================
+ * FILE: CourseGrade.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Model biểu diễn Điểm chi tiết của từng Học phần Tín chỉ (Course Grade)
+ *      trong bảng điểm đa môn học của một sinh viên.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - calculateTotal(): Tính điểm tổng kết học phần hệ 10 (`totalScore`), điểm chữ
+ *      (`letterGrade`) và điểm hệ 4 (`gpa4`).
+ *      + Nếu có điểm Chuyên cần (`attendanceScore >= 0`): tính theo công thức
+ *        `10% CC + 20% GK + 70% CK`.
+ *      + Nếu không tách riêng Chuyên cần: tính theo `30% Quá trình + 70% Thi kết thúc`.
+ *      + Áp dụng chặt chẽ quy tắc Cấm thi (`CC < 5.0 -> F`) và Điểm liệt (`CK < 4.0 -> F`).
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Mọi sự thay đổi điểm thành phần thông qua `setAttendanceScore()`, `setMidtermScore()`,
+ *      hoặc `setFinalScore()` đều tự động kích hoạt `calculateTotal()` để đảm bảo
+ *      tính nhất quán dữ liệu 100%.
+ * ============================================================================
  */
 public class CourseGrade implements Serializable {
     private static final long serialVersionUID = 1L;

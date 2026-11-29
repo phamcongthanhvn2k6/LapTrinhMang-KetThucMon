@@ -11,8 +11,27 @@ import com.qlsv.model.StudentTranscript;
 import com.qlsv.security.SecurityManager;
 
 /**
- * Data Access Object for Transcript & Grade calculations.
- * Luôn đồng bộ hóa điểm học phần chính (INT1339 - Lập Trình Mạng) với bảng SinhVien.
+ * ============================================================================
+ * FILE: TranscriptDAO.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object quản lý Bảng điểm Đa học phần (`BangDiem` & `BangDiemChiTiet`),
+ *      đồng bộ hóa kết quả học phần cốt lõi `INT1339 - Lập Trình Mạng` với bảng `SinhVien`
+ *      và tự động tính lại GPA tích lũy toàn khóa mỗi khi có thay đổi điểm hoặc phúc khảo.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - getDetailedTranscript(String studentId, String desKey, StudentResult student):
+ *      Truy vấn và giải mã toàn bộ điểm các môn học của sinh viên từ CSDL, kết hợp đồng bộ
+ *      điểm 3 thành phần (CC 10%, GK 20%, CK 70%) của môn `INT1339`.
+ *    - updateCourseGrade(String studentId, CourseGrade grade, String desKey):
+ *      Mã hóa điểm thành phần mới và cập nhật vào bảng `BangDiem` / `BangDiemChiTiet`;
+ *      nếu môn được sửa là `INT1339` sẽ tự động cập nhật ngược sang bảng `SinhVien`.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Hàm này cũng được gọi tự động khi Giảng viên duyệt đơn phúc khảo (`RESOLVE_APPEAL`)
+ *      hoặc khi Sinh viên đăng ký thêm học phần mới (`REGISTER_COURSE`).
+ * ============================================================================
  */
 public class TranscriptDAO {
 

@@ -26,6 +26,49 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * ============================================================================
+ * FILE: ClientGUI.java
+ * NGƯỜI PHỤ TRÁCH (ĐỒNG PHỤ TRÁCH 3 PHÂN HỆ CLIENT):
+ *   1. Nguyễn Duy Quang Nhật (MSSV: N24DTCN119 - 18%):
+ *      - Phụ trách Tab 1: Cổng Sinh Viên Cá Nhân Hóa (Anti-IDOR Privacy Protection),
+ *        Thuật toán Mô phỏng GPA Mục tiêu (Target GPA Simulator), Luồng Gửi Đơn Phúc Khảo
+ *        Điểm Học Phần 2 Chiều (SUBMIT_APPEAL), và Đăng ký Tín chỉ Trực tuyến (REGISTER_COURSE).
+ *   2. Cao Thành Long (MSSV: N24DTCN050 - 13%):
+ *      - Phụ trách Tab 2: Phân hệ Quản lý Đào tạo của Giảng viên (CRUD Sinh viên, Chấm điểm
+ *        đa môn học, Xuất Phiếu Báo Điểm HTML/In ấn, Hội đồng Xét Học bổng KKHT & Cảnh báo học vụ,
+ *        Duyệt đơn phúc khảo & tự động nâng điểm RESOLVE_APPEAL).
+ *   3. Dương Trung Dũng (MSSV: N24DTCN017 - 8%):
+ *      - Phụ trách Hộp thoại Xác thực 3 Tab (Đăng Nhập / Đăng Ký / Quên Mật Khẩu) và
+ *        cơ chế Phong tỏa Giao diện bắt buộc đăng nhập trước khi truy cập dữ liệu.
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Giao diện Máy trạm (Client Desktop UI) dành cho cả hai vai trò: Giảng viên (TEACHER/ADMIN)
+ *      và Sinh viên (STUDENT) kết nối tới Máy chủ RUDP qua lớp UDPClient.
+ *
+ * 2. CHỨC NĂNG CỦA CÁC NHÓM HÀM CHÍNH:
+ *    - loadDataFromServer() / performSearch(): Tải danh sách sinh viên từ Server qua RUDP.
+ *      Nếu chưa đăng nhập (currentAccount == null), hệ thống lập tức xóa trắng bảng và khóa UI.
+ *      Nếu là Sinh viên (STUDENT), hệ thống thực thi bộ lọc kép Anti-IDOR chỉ hiển thị duy nhất
+ *      hồ sơ của chính sinh viên đó.
+ *    - applyRolePermissions(): Phân quyền giao diện theo RBAC (Sinh viên chỉ xem & phúc khảo/đăng ký môn;
+ *      Giảng viên được Thêm/Sửa/Xóa điểm, Import/Export Excel, Duyệt phúc khảo).
+ *    - handleServerPushPacket(UDPPacket): Xử lý các gói tin UDP Push không đồng bộ từ Server
+ *      (DATA_CHANGED_NOTIFY tự động làm mới bảng, SERVER_STOPPED đóng băng cửa sổ khi tắt Server,
+ *      BROADCAST_NOTIFY hiển thị thông báo khẩn cấp toàn trường).
+ *    - openCourseGradeManagerDialog(): Cửa sổ quản lý bảng điểm đa học phần, đăng ký tín chỉ,
+ *      và mô phỏng GPA mục tiêu (Target GPA Simulator).
+ *    - openAppealDialog(): Cửa sổ gửi đơn phúc khảo (dành cho Sinh viên) và chấm duyệt phúc khảo
+ *      tự động nâng điểm (dành cho Giảng viên).
+ *    - showAuthenticationDialog(int): Hộp thoại xác thực 3 Tab (Login / Register / Forgot Password).
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Bắt buộc Đăng nhập (Zero-Trust UI Lock): Khi vừa mở hoặc vừa Đăng xuất, hoặc khi Máy chủ
+ *      dừng dịch vụ (SERVER_STOPPED), toàn bộ bảng điểm bị ẩn và mọi nút chức năng bị vô hiệu hóa.
+ *    - Bảo vệ Quyền riêng tư Sinh viên (Anti-IDOR): Kết hợp kiểm soát ở cả Server (UDPServer chỉ trả về
+ *      1 bản ghi của session.getLinkedStudentId()) và Client để sinh viên tuyệt đối không xem được điểm người khác.
+ * ============================================================================
+ */
 public class ClientGUI extends JFrame {
 
     public static final Color PTIT_RED = new Color(200, 16, 46);       // #C8102E

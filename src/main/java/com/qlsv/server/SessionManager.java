@@ -6,7 +6,25 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Quản lý Phiên đăng nhập RBAC, Chống tấn công Brute-force (Rate-Limiting) & Trạng thái Khóa bảng điểm học kỳ.
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - CÔNG DỤNG FILE: Trung tâm Quản lý Phiên đăng nhập Zero-Trust RBAC, Khóa sổ điểm học kỳ (Gradebook Lock)
+ *   và Tường lửa Chống Spam / DoS Packet Flood 4 tầng (Multi-Tier Anti-Spam Firewall).
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + createSession(UserAccount): Sinh mã phiên UUID Token sau khi đăng nhập thành công và xóa bộ đếm đăng nhập sai.
+ *   + getSession(String token): Truy xuất phiên làm việc từ Token, tự động hủy nếu hết hạn (> 4 giờ) và gia hạn (touch).
+ *   + isAuthorized(String token, Role...): Kiểm tra phân quyền RBAC trên Server cho từng thao tác nhạy cảm.
+ *   + getRemainingLockoutSeconds() & recordLoginFailure(): Chống dò mật khẩu Brute-Force (sai 5 lần khóa tài khoản 60 giây).
+ *   + isGradebookLocked() & setGradebookLocked(): Quản lý trạng thái Khóa/Mở khóa sổ điểm học kỳ của Phòng Giáo Vụ.
+ *   + checkPacketSpamLimit(String clientKey, boolean isMutating): Tường lửa Cửa sổ trượt (Sliding Window) chặn UDP Flood
+ *     (> 120 gói/10s) và chặn Spam thao tác Ghi/Sửa CSDL (> 18 lệnh ghi/10s), tự động ban 30 giây nếu vi phạm.
+ *   + checkActionCooldown(String actorKey, String actionName, long cooldownMs): Áp đặt thời gian chờ (Cooldown 4-5s)
+ *     giữa 2 lần liên tiếp cho các thao tác nhạy cảm (Đăng ký tài khoản, Gửi đơn phúc khảo, Đăng ký tín chỉ).
+ * - ĐIỂM CẦN LƯU Ý KHI VẤN ĐÁP:
+ *   + Toàn bộ cấu trúc dữ liệu sử dụng ConcurrentHashMap và đồng bộ hóa (synchronized) đảm bảo an toàn đa luồng (Thread-Safe)
+ *     khi 20 luồng Worker của UDPServer truy cập cùng lúc.
+ * =================================================================================================
  */
 public class SessionManager {
 

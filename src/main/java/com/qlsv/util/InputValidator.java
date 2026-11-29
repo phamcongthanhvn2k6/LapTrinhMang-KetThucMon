@@ -5,9 +5,36 @@ import java.util.regex.Pattern;
 import com.qlsv.model.StudentData;
 
 /**
- * Bộ Kiểm tra & Chuẩn hóa Dữ liệu Đầu vào Tập trung (Client & Server-side Validation).
- * Ngăn chặn lỗi trùng khóa phân biệt hoa-thường, lỗi nhập dấu phẩy thập phân ('8,5'),
- * lỗi giá trị NaN/Infinity và dữ liệu rác.
+ * ============================================================================
+ * FILE: InputValidator.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Bộ Kiểm tra & Chuẩn hóa Dữ liệu Đầu vào Tập trung (Centralized Client & Server-side
+ *      Input Validation & Sanitization).
+ *    - Bảo vệ hệ thống khỏi dữ liệu rác, lỗi định dạng dấu phẩy thập phân kiểu Việt Nam (`8,5`),
+ *      lỗi tràn số thực (`NaN` / `Infinity`), lỗi trùng mã sinh viên do khác chữ hoa/thường,
+ *      và các chuỗi tiêm nhiễm độc hại (XSS / SQL Injection payloads).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - normalizeAndValidateStudentId(String rawId): Cắt khoảng trắng, chuyển thành chữ IN HOA
+ *      và kiểm tra biểu thức chính quy `^[A-Z0-9_-]{3,25}$`.
+ *    - normalizeAndValidateFullName(String rawName): Kiểm tra họ tên phải chứa chữ cái tiếng Việt
+ *      hợp lệ, chặn số và ký tự đặc biệt (`<>"';\|@#$%^&*`), tự động chuẩn hóa viết hoa chữ cái
+ *      đầu mỗi từ (Title Case: `"  nguyễn   văn an "` -> `"Nguyễn Văn An"`).
+ *    - parseAndValidateScore(String rawText, String fieldLabel): Tự động đổi dấu phẩy `,`
+ *      thành dấu chấm `.` trước khi ép kiểu số thực và kiểm tra biên `[0.0, 10.0]`.
+ *    - validateScoreValue(double score, String fieldLabel): Chặn `Double.isNaN()`, `Double.isInfinite()`
+ *      và điểm nằm ngoài đoạn `[0.0, 10.0]`, sau đó làm tròn chuẩn 2 chữ số thập phân.
+ *    - validateAndNormalizeStudentData(StudentData data): Hàm tổng hợp kiểm tra toàn diện một
+ *      đối tượng `StudentData` trước khi truyền qua UDP hoặc ghi xuống CSDL.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Tại sao phải đặt `InputValidator` ở cả Client lẫn Server?
+ *      + Ở Client: Phản hồi lỗi tức thời cho người dùng trên giao diện Swing mà không tốn băng thông mạng.
+ *      + Ở Server: Chốt chặn bảo mật bắt buộc vì kẻ tấn công có thể tự viết script gửi thẳng gói UDP
+ *        bỏ qua giao diện ClientGUI.
+ * ============================================================================
  */
 public class InputValidator {
 

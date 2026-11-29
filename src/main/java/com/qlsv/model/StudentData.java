@@ -2,6 +2,28 @@ package com.qlsv.model;
 
 import java.io.Serializable;
 
+/**
+ * ============================================================================
+ * FILE: StudentData.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Model (Data Transfer Object) đóng gói dữ liệu đầu vào khi Giảng viên
+ *      Thêm mới (`ADD_STUDENT`), Cập nhật điểm (`UPDATE_STUDENT`) hoặc Import danh sách
+ *      sinh viên hàng loạt từ tệp Excel (`IMPORT_BATCH`).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM / THUỘC TÍNH:
+ *    - studentId, fullName, className, dateOfBirth, gender, email, phoneNumber:
+ *      Thông tin nhân khẩu học và định danh sinh viên.
+ *    - scoreMath (Chuyên cần 10%), scoreLiterature (Giữa kỳ 20%), scoreEnglish (Cuối kỳ 70%):
+ *      Ba cột điểm thành phần gửi lên Server để tính điểm tổng kết và mã hóa lưu vào CSDL.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Trước khi `StudentData` được lưu xuống CSDL, cả Client và Server đều gọi
+ *      `InputValidator.validateAndNormalizeStudentData()` để chuẩn hóa Mã SV viết hoa,
+ *      Họ tên viết hoa chữ cái đầu (Title Case) và kiểm tra điểm nằm trong đoạn `[0.0, 10.0]`.
+ * ============================================================================
+ */
 public class StudentData implements Serializable {
     private static final long serialVersionUID = 1L;
 

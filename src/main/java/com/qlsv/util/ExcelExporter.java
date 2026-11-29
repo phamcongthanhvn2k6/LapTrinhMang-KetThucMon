@@ -8,6 +8,28 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.List;
 
+/**
+ * ============================================================================
+ * FILE: ExcelExporter.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tiện ích Xuất Báo cáo Bảng điểm Sinh viên ra tệp Microsoft Excel chuẩn `.xlsx`
+ *      sử dụng thư viện Apache POI (`XSSFWorkbook`).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - exportStudentsToExcel(List<StudentResult> students, File fileToSave):
+ *      + Khởi tạo Workbook `.xlsx` với dòng tiêu đề (Header) định dạng nền xanh Royal Blue, chữ trắng in đậm.
+ *      + Ghi 12 cột thông tin học vụ chuẩn PTIT: STT, Mã SV, Họ và Tên, Lớp Học Phần,
+ *        Chuyên Cần (10%), Giữa Kỳ (20%), Cuối Kỳ (70%), Điểm HP (10), GPA Hệ 4, Điểm Chữ, Xếp Loại, Trạng Thái.
+ *      + Tự động tô màu cảnh báo đỏ nhạt cho các dòng sinh viên bị `HỌC LẠI` (`Điểm F`) và
+ *        tự động căn chỉnh độ rộng cột (`autoSizeColumn`).
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Dữ liệu xuất ra file Excel là dữ liệu đã được giải mã hợp lệ sau khi Giảng viên
+ *      đăng nhập và Máy chủ đã mở khóa DES 8-byte.
+ * ============================================================================
+ */
 public class ExcelExporter {
 
     public static File exportStudentsToExcel(List<StudentResult> students, File fileToSave) throws Exception {

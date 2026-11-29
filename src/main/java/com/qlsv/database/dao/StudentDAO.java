@@ -18,8 +18,37 @@ import com.qlsv.security.SecurityManager;
 import com.qlsv.util.InputValidator;
 
 /**
- * Data Access Object for Student operations with Dual Encryption (DES / AES-256-GCM),
- * Single-Connection ACID Batch Transactions, and University Credit Weighting (10% CC + 20% GK + 70% CK).
+ * ============================================================================
+ * FILE: StudentDAO.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object cốt lõi xử lý toàn bộ truy vấn CRUD bảng `SinhVien` và
+ *      `BangDiemChiTiet`, tích hợp Mã hóa Kép cấp độ Cột (Column-Level Encryption: DES / AES-256-GCM)
+ *      và Giao dịch Batch ACID trên một kết nối duy nhất (Single-Connection ACID Transaction).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - saveStudentEncryptedAndCalculateResult(StudentData, String desKey): Kiểm tra hợp lệ,
+ *      mã hóa các cột nhạy cảm (HoTen, Lop, Diem1, Diem2, Diem3, DiemTB, XepLoai) sang Base64
+ *      Ciphertext và lưu xuống CSDL trong 1 Transaction.
+ *    - saveStudentsBatchEncrypted(List<StudentData>, String desKey): Nhập hàng loạt hồ sơ sinh viên
+ *      (Import Excel) sử dụng chung 1 Connection với `autoCommit=false`, tốc độ nhanh gấp ~20 lần.
+ *    - getAllStudentsDecrypted(String desKey): Đọc toàn bộ bản ghi từ bảng `SinhVien`, giải mã
+ *      từng cột bằng khóa `desKey` và nạp kèm danh sách điểm chi tiết đa môn để tính GPA Tín chỉ.
+ *    - verifyAllEncryptedColumnsCanDecrypt(String candidateKey): Giải mã thử nghiệm toàn bộ
+ *      bản ghi với `strictMode = true` để phát hiện ngay lập tức nếu Quản trị viên nhập sai khóa DES.
+ *    - searchStudentsDecrypted(String query, String desKey): Tìm kiếm sinh viên theo Mã SV,
+ *      Họ tên hoặc Lớp sau khi đã giải mã trên bộ nhớ.
+ *    - rotateEncryptionScheme(String desKey, boolean targetUseAes256): Giải mã toàn bộ dữ liệu
+ *      bằng thuật toán cũ và tái mã hóa sang thuật toán mới (DES <-> AES-256-GCM).
+ *    - seedInitial250Students(String desKey): Tự động khởi tạo 251 hồ sơ sinh viên PTIT mẫu
+ *      đã mã hóa DES nếu CSDL đang trống.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Trong CSDL chỉ có cột khóa chính `MaSV` được giữ ở dạng Plaintext để làm chỉ mục (Index)
+ *      và khóa ngoại (Foreign Key); toàn bộ Họ tên, Lớp, Điểm thành phần, Điểm TB, Xếp loại
+ *      đều được lưu dưới dạng chuỗi Base64 đã mã hóa DES hoặc AES-256-GCM.
+ * ============================================================================
  */
 public class StudentDAO {
 

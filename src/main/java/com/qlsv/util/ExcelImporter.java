@@ -13,8 +13,29 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Trình nhập dữ liệu bảng điểm sinh viên hàng loạt từ Excel (.xlsx)
- * tích hợp kiểm tra định dạng nghiêm ngặt (Strict Validation & Deduplication).
+ * ============================================================================
+ * FILE: ExcelImporter.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên (13%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tiện ích Nhập hàng loạt (Batch Import) danh sách điểm sinh viên từ tệp Excel `.xlsx`
+ *      và Sinh tệp Biểu mẫu Excel chuẩn (`generateSampleExcelTemplate`).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - importStudentsFromExcel(File file):
+ *      + Đọc từng dòng trong Sheet đầu tiên của tệp `.xlsx` bằng Apache POI.
+ *      + Hỗ trợ linh hoạt cả 2 cấu trúc cột: Biểu mẫu ngắn (5 cột) và Biểu mẫu đầy đủ xuất ra từ hệ thống (8+ cột).
+ *      + Gọi `InputValidator` để kiểm tra nghiêm ngặt Mã SV, Họ tên, Lớp và Điểm số `[0.0 - 10.0]`
+ *        (báo lỗi chính xác số thứ tự dòng Excel nếu dữ liệu sai).
+ *      + Tự động khử trùng lặp Mã SV trong cùng 1 file bằng `LinkedHashMap`.
+ *    - generateSampleExcelTemplate(File fileToSave): Tạo tệp Excel mẫu có sẵn tiêu đề cột
+ *      và 5 sinh viên mẫu để Giảng viên tải về điền điểm nhanh.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Sau khi `ExcelImporter` đọc xong danh sách `List<StudentData>`, `ClientGUI` sẽ đóng gói
+ *      vào gói tin `IMPORT_BATCH` truyền qua RUDP (tự động cắt mảnh nếu file lớn) và `StudentDAO`
+ *      sẽ lưu toàn bộ trong 1 Transaction ACID duy nhất.
+ * ============================================================================
  */
 public class ExcelImporter {
 

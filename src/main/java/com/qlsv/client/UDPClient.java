@@ -22,11 +22,23 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * RUDP 2.0 Client với:
- * - Chữ ký số gói tin tự động HMAC-SHA256 & GZIP Compression
- * - Cơ chế truyền lại tự động ARQ (Stop-and-Wait with Exponential Backoff)
- * - Luồng lắng nghe bất đồng bộ Full-Duplex (UDP Server-Push Listener)
- * - Đo đạc chỉ số mạng thời gian thực (RTT ms, Packets Sent, Retransmissions)
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - CÔNG DỤNG FILE: Trình khách giao thức mạng tin cậy RUDP 2.0 (Reliable UDP Client Engine).
+ *   Cung cấp API giao tiếp mạng cho giao diện ClientGUI với cơ chế tự động truyền lại khi mất gói (Stop-and-Wait ARQ),
+ *   xác thực chữ ký HMAC-SHA256 hai chiều, luồng lắng nghe thông báo đẩy Full-Duplex UDP Server-Push và truyền tệp phân mảnh.
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + startPushListener() & subscribePushNotifications(): Mở cổng UDP động (Ephemeral Port) trên Daemon Thread để nhận
+ *     gói PUSH_EVENT thời gian thực từ Server (đã xác thực chữ ký HMAC-SHA256).
+ *   + sendAndReceiveWithRetry(UDPPacket req, int maxAttempts): Lõi giao thức Stop-and-Wait ARQ:
+ *       Gán SequenceNum tăng dần, đính kèm Session Token, ký HMAC-SHA256, đặt Timeout 2200ms, lọc bỏ các gói ACK đến trễ
+ *       của Sequence cũ và tự động truyền lại tối đa 3 lần kèm giãn cách Exponential Backoff (150ms * attempt).
+ *   + downloadCourseMaterialChunked(): Tải từng mảnh (Chunk 240 bytes) của đề cương học phần qua RUDP, ghép chuỗi
+ *     và đối chiếu mã băm toàn vẹn SHA-256 Checksum.
+ *   + login(), registerAccount(), changePassword(), sendStudentData(), getStudentsPage(), getDetailedTranscript(),
+ *     updateCourseGrade(), submitGradeAppeal(), resolveGradeAppeal(), registerSemesterCredits(): Các hàm RPC qua RUDP.
+ * =================================================================================================
  */
 public class UDPClient implements AutoCloseable {
 

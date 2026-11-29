@@ -7,6 +7,21 @@ import javax.crypto.spec.DESKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
+/**
+ * =================================================================================================
+ * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - CÔNG DỤNG FILE: Cài đặt thuật toán mã hóa khối đối xứng DES (Data Encryption Standard - 64-bit block / 8-byte key)
+ *   theo đúng yêu cầu đề bài, tích hợp cơ chế kiểm tra nghiêm ngặt độ dài khóa 8 bytes và triệt tiêu lỗi trùng bit chẵn lẻ (LSB Parity).
+ * - CHỨC NĂNG CÁC HÀM CHÍNH:
+ *   + validateStrictEightByteKey(String rawKey): Kiểm tra khóa nhập từ giao diện phải đúng 8 bytes UTF-8 (8 ký tự ASCII).
+ *   + deriveStrictEightByteKeyMaterial(String rawKey): Khắc phục nhược điểm bỏ qua bit thấp nhất (LSB Parity-Bit) của DES cổ điển,
+ *     đảm bảo sai lệch dù chỉ 1 bit trong khóa cũng sinh ra khóa hoàn toàn khác và không thể giải mã dữ liệu.
+ *   + encrypt(String plainText, String key): Mã hóa chuỗi UTF-8 bằng DES/ECB/PKCS5Padding và trả về chuỗi Base64.
+ *   + decrypt(String cipherText, String key): Giải mã chuỗi Base64 về bản rõ; ném rõ ngoại lệ BadPaddingException khi sai khóa.
+ *   + normalizeKey(String key): Chuẩn hóa chuỗi khóa về đúng 8 ký tự trước khi đưa vào DESKeySpec.
+ * =================================================================================================
+ */
 public class DESEncryption {
 
     // Default 8-byte (64-bit) key for DES algorithm
