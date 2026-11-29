@@ -35,7 +35,21 @@
 
 ---
 
-### 🗄️ Thành viên 2 (13%): Hồ Quốc Khải (`N24DTCN042`)
+### 🎓 Thành viên 2 (Thành viên Nòng cốt - 18% | Điểm đóng góp 9.8/10): Nguyễn Duy Quang Nhật (`N24DTCN119`)
+* **File code sở hữu:** `GradeAppeal.java`, `AuditDAO.java`, Cổng Thông tin Sinh viên (Tab 1 `ClientGUI.java`), Hộp thoại Phúc khảo 2 chiều, Đăng ký Tín chỉ, `GPA Simulator` & Bảng Nhật ký Thanh tra (`ServerGUI.java`).
+* **Thao tác bấm Demo (2.5 phút):**
+  1. Trên cửa sổ **Cổng Sinh Viên**, đăng nhập tài khoản `SV001 / ptit123` -> Chứng minh ô tra cứu Mã SV tự động khóa vào `SV001` (**Bảo vệ quyền riêng tư `Anti-IDOR`**).
+  2. Bấm **`Giả Lập GPA Mục Tiêu`**, nhập 15 tín chỉ kỳ tới -> Bấm **`Tính Toán Lộ Trình`**.
+  3. Bấm **`Gửi Đơn Phúc Khảo Điểm`** -> Qua cửa sổ Giảng viên bấm **`Xét Duyệt Phúc Khảo`** -> Bấm **`Phê Duyệt & Cập Nhật Điểm Mới`** -> Điểm bên Cổng Sinh Viên tự động nhảy tức thì qua kênh `UDP Server-Push`.
+  4. Bấm **`Đăng Ký Tín Chỉ HK Tới`**: Thử chọn `< 10 TC` (bị chặn), sau đó chọn `16 TC` -> Đăng ký thành công kèm báo học phí.
+  5. Mở **Tab 2 Server**, chỉ vào bảng **`Nhật Ký Thanh Tra`** (`AuditDAO.java`) ghi nhận tức thời 100% thao tác hệ thống theo cơ chế Lưu trữ Kép (`Dual-Persistence`).
+* **Câu hỏi vấn đáp trọng tâm:**
+  - *Hỏi:* **Làm sao hệ thống ngăn chặn sinh viên `SV001` dùng công cụ gửi gói UDP giả mạo để xem bảng điểm hoặc gửi đơn phúc khảo thay cho `SV002`, và Nhật ký Thanh tra lưu vết thế nào?**
+    - *Đáp:* Trên `UDPServer.java` (tại các case `GET_TRANSCRIPT`, `SUBMIT_GRADE_APPEAL`, `REGISTER_CREDITS`, `GET_STUDENTS_PAGE`), Server đối chiếu trực tiếp `session.getStudentId()` của Token đăng nhập với `studentId` trong Payload; nếu không khớp sẽ chặn ngay và gọi `AuditDAO.logAudit()` ghi đồng thời vào cả bộ đệm RAM (`memoryAuditBuffer`) lẫn bảng SQL `LichSuAudit` trên Supabase.
+
+---
+
+### 🗄️ Thành viên 3 (13% | Điểm đóng góp 9.2/10): Hồ Quốc Khải (`N24DTCN042`)
 * **File code sở hữu:** `DatabaseManager.java`, `ConnectionPool.java`, `DatabaseConfigLoader.java`, `SqlConfig.java`, `StudentDAO.java`, `SubjectDAO.java`, `docker-compose.yml`, `init.sql`.
 * **Thao tác bấm Demo (2 phút):**
   1. Mở **Tab 3 Client (`Cài Đặt Hệ Thống`)**: Giới thiệu kết nối `HikariCP Connection Pool` (tối đa 15 kết nối song song) tới `Supabase Cloud PostgreSQL` trên AWS Singapore.
@@ -46,20 +60,7 @@
 
 ---
 
-### 🔐 Thành viên 3 (13%): Dương Trung Dũng (`N24DTCN017`)
-* **File code sở hữu:** `AccountDAO.java`, `PasswordHasher.java`, `UserAccount.java`, `SessionManager.java`, `AuditDAO.java`.
-* **Thao tác bấm Demo (2 phút):**
-  1. Trên Client, bấm nút **`Tài Khoản & Vai Trò ▼`** -> Chọn **`Đăng Ký Tài Khoản Mới (SHA-256 + 16B Salt)...`**.
-  2. Chọn vai trò `GIANGVIEN`, thử nhập sai mã cấp quyền -> Bị chặn. Chọn lại `HOCSINH` (hoặc nhập đúng mã `PTIT-GV-2025`), đăng ký tài khoản mới.
-  3. Qua **Tab 1 Server**, bấm nút xanh ngọc **`Bảng Tài Khoản (SHA-256 + Salt)`** -> Chỉ rõ cột `Salt (Base64)` và `Bản Băm SHA-256`.
-  4. Mở **Tab 2 Server**, chỉ vào bảng **`Nhật Ký Thanh Tra`** ghi nhận đầy đủ lịch sử `Điểm cũ -> Điểm mới`, IP và thời gian.
-* **Câu hỏi vấn đáp trọng tâm:**
-  - *Hỏi:* **Tại sao phải dùng thêm Salt 16 bytes khi băm mật khẩu SHA-256? Và cơ chế chống Spam hoạt động ở đâu?**
-    - *Đáp:* Trong `PasswordHasher.java`, mỗi tài khoản khi tạo hoặc đổi mật khẩu đều sinh `16 bytes SecureRandom Salt` riêng biệt để dù 2 người đặt cùng mật khẩu `ptit123` thì chuỗi Hash trong CSDL vẫn khác nhau hoàn toàn, chống tấn công Rainbow Table. Cơ chế chống Spam 4 tầng nằm trong `SessionManager.java` (`checkPacketSpamLimit` giới hạn 120 gói/10s, 18 lệnh ghi/10s và `checkActionCooldown` 4–5s).
-
----
-
-### 📊 Thành viên 4 (13%): Cao Thành Long (`N24DTCN050`)
+### 📊 Thành viên 4 (13% | Điểm đóng góp 9.2/10): Cao Thành Long (`N24DTCN050`)
 * **File code sở hữu:** `StudentResult.java`, `CourseGrade.java`, `StudentTranscript.java`, `TranscriptDAO.java`, Phân hệ Giảng viên (Tab 2 `ClientGUI.java`).
 * **Thao tác bấm Demo (2 phút):**
   1. Đăng nhập tài khoản Giảng viên (`giangvien / ptit123`).
@@ -72,20 +73,7 @@
 
 ---
 
-### 🎓 Thành viên 5 (13%): Nguyễn Duy Quang Nhật (`N24DTCN119`)
-* **File code sở hữu:** `GradeAppeal.java`, Cổng Thông tin Sinh viên (Tab 1 `ClientGUI.java`), Hộp thoại Phúc khảo 2 chiều, Đăng ký Tín chỉ & `GPA Simulator`.
-* **Thao tác bấm Demo (2 phút):**
-  1. Trên cửa sổ **Cổng Sinh Viên**, đăng nhập tài khoản `SV001 / ptit123` -> Chứng minh ô tra cứu Mã SV tự động khóa vào `SV001` (**Bảo vệ quyền riêng tư `Anti-IDOR`**).
-  2. Bấm **`Giả Lập GPA Mục Tiêu`**, nhập 15 tín chỉ kỳ tới -> Bấm **`Tính Toán Lộ Trình`**.
-  3. Bấm **`Gửi Đơn Phúc Khảo Điểm`** -> Qua cửa sổ Giảng viên bấm **`Xét Duyệt Phúc Khảo`** -> Bấm **`Phê Duyệt & Cập Nhật Điểm Mới`** -> Điểm bên Cổng Sinh Viên tự động nhảy tức thì qua kênh `UDP Server-Push`.
-  4. Bấm **`Đăng Ký Tín Chỉ HK Tới`**: Thử chọn `< 10 TC` (bị chặn), sau đó chọn `16 TC` -> Đăng ký thành công kèm báo học phí.
-* **Câu hỏi vấn đáp trọng tâm:**
-  - *Hỏi:* **Làm sao hệ thống ngăn chặn sinh viên `SV001` dùng công cụ gửi gói UDP giả mạo để xem bảng điểm hoặc gửi đơn phúc khảo thay cho `SV002`?**
-    - *Đáp:* Trên `UDPServer.java` (tại các case `GET_TRANSCRIPT`, `SUBMIT_GRADE_APPEAL`, `REGISTER_CREDITS`, `GET_STUDENTS_PAGE`), Server đối chiếu trực tiếp `session.getStudentId()` của Token đăng nhập với `studentId` trong Payload. Nếu không khớp sẽ chặn ngay lập tức và ghi log `IDOR_TRANSCRIPT_BLOCKED` vào Nhật ký Thanh tra.
-
----
-
-### 📈 Thành viên 6 (13%): Nguyễn Quang Hoàng (`N24DTCN032`)
+### 📈 Thành viên 5 (13% | Điểm đóng góp 9.2/10): Nguyễn Quang Hoàng (`N24DTCN032`)
 * **File code sở hữu:** `InputValidator.java`, `ExcelExporter.java`, `ExcelImporter.java`, Biểu đồ Kép `Tab 3 ServerGUI.java`, `ValidationAndBusinessLogicTest.java`, `FullTeamDemoSimulationTest.java`.
 * **Thao tác bấm Demo (2 phút):**
   1. Trên Form nhập điểm Giảng viên: Thử nhập tên có số (`Nguyễn Văn A 12`) hoặc điểm `12.0` -> `InputValidator` chặn ngay. Nhập điểm dấu phẩy `8,75` -> Tự chuẩn hóa thành `8.75`.
@@ -94,4 +82,16 @@
 * **Câu hỏi vấn đáp trọng tâm:**
   - *Hỏi:* **Nếu người dùng nhập ký tự `|` vào ô Lý do phúc khảo thì giao thức RUDP có bị lỗi tách chuỗi `split("\\|")` không?**
     - *Đáp:* Không, vì hàm `InputValidator.validateAndSanitizeReasonOrNote()` (dòng 42) đã lọc và thay thế toàn bộ ký tự phân cách giao thức `|` thành `/` trước khi đóng gói và xử lý trên Server, chống hoàn toàn lỗi `Protocol Pipe-Delimiter Injection`.
+
+---
+
+### 🔐 Thành viên 6 (8% | Điểm đóng góp 8.0/10): Dương Trung Dũng (`N24DTCN017`)
+* **File code sở hữu:** `AccountDAO.java`, `PasswordHasher.java`, `UserAccount.java`.
+* **Thao tác bấm Demo (1.5 phút):**
+  1. Trên Client, bấm nút **`Tài Khoản & Vai Trò ▼`** -> Chọn **`Đăng Ký Tài Khoản Mới (SHA-256 + 16B Salt)...`**.
+  2. Chọn vai trò `GIANGVIEN`, thử nhập sai mã cấp quyền -> Bị chặn. Chọn lại `HOCSINH` (hoặc nhập đúng mã `PTIT-GV-2025`), đăng ký tài khoản mới.
+  3. Qua **Tab 1 Server**, bấm nút xanh ngọc **`Bảng Tài Khoản (SHA-256 + Salt)`** -> Chỉ rõ cột `Salt (Base64)` và `Bản Băm SHA-256`.
+* **Câu hỏi vấn đáp trọng tâm:**
+  - *Hỏi:* **Tại sao phải dùng thêm Salt 16 bytes khi băm mật khẩu SHA-256?**
+    - *Đáp:* Trong `PasswordHasher.java`, mỗi tài khoản khi tạo hoặc đổi mật khẩu đều sinh `16 bytes SecureRandom Salt` riêng biệt để dù 2 người đặt cùng mật khẩu `ptit123` thì chuỗi Hash trong CSDL vẫn khác nhau hoàn toàn, chống tấn công từ điển và Rainbow Table.
 
