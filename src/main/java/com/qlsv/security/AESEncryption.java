@@ -15,7 +15,7 @@ import java.util.Base64;
 /**
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 30%)
  * - CÔNG DỤNG FILE: Cài đặt thuật toán mã hóa xác thực hiện đại AES-256-GCM (Authenticated Encryption with Associated Data)
  *   dùng khi Quản trị viên thực hiện Xoay khóa trực tuyến (Live Key Rotation từ DES sang AES-256).
  * - CHỨC NĂNG CÁC HÀM CHÍNH:

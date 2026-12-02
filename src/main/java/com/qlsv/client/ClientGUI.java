@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * ============================================================================
  * FILE: ClientGUI.java
  * NGƯỜI PHỤ TRÁCH (ĐỒNG PHỤ TRÁCH 3 PHÂN HỆ CLIENT):
- *   1. Nguyễn Duy Quang Nhật (MSSV: N24DTCN119 - 18%):
+ *   1. Nguyễn Duy Quang Nhật (MSSV: N24DTCN119 - 20%):
  *      - Phụ trách Tab 1: Cổng Sinh Viên Cá Nhân Hóa (Anti-IDOR Privacy Protection),
  *        Thuật toán Mô phỏng GPA Mục tiêu (Target GPA Simulator), Luồng Gửi Đơn Phúc Khảo
  *        Điểm Học Phần 2 Chiều (SUBMIT_APPEAL), và Đăng ký Tín chỉ Trực tuyến (REGISTER_COURSE).

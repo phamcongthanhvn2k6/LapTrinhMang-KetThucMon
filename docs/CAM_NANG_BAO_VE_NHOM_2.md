@@ -19,7 +19,7 @@
 
 ## 2. KỊCH BẢN DEMO 12 PHÚT & CÂU HỎI VẤN ĐÁP THEO TỪNG THÀNH VIÊN
 
-### 👑 Thành viên 1 (Nhóm Trưởng - 35%): Phạm Công Thành (`N24DTCN079`)
+### 👑 Thành viên 1 (Nhóm Trưởng - 30%): Phạm Công Thành (`N24DTCN079`)
 * **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java` (Tab 1, Stress Benchmark & Tab 4), `AppLauncher.java`.
 * **Thao tác bấm Demo (2.5 phút):**
   1. Chạy `run.bat` -> Bấm nút **1 (`KHỞI CHẠY CHẾ ĐỘ DEMO BÁO CÁO - 3 Cửa Sổ`)**.
@@ -34,7 +34,7 @@
 
 ---
 
-### 🎓 Thành viên 2 (Thành viên Nòng cốt - 18% | Điểm đóng góp 9.8/10): Nguyễn Duy Quang Nhật (`N24DTCN119`)
+### 🎓 Thành viên 2 (Thành viên Nòng cốt - 20% | Điểm đóng góp 9.8/10): Nguyễn Duy Quang Nhật (`N24DTCN119`)
 * **File code sở hữu:** `GradeAppeal.java`, `AuditDAO.java`, Cổng Thông tin Sinh viên (Tab 1 `ClientGUI.java`), Hộp thoại Phúc khảo 2 chiều, Đăng ký Tín chỉ, `GPA Simulator` & Bảng Nhật ký Thanh tra (`ServerGUI.java`).
 * **Thao tác bấm Demo (2.5 phút):**
   1. Trên cửa sổ **Cổng Sinh Viên**, đăng nhập tài khoản `SV001 / ptit123` -> Chứng minh ô tra cứu Mã SV tự động khóa vào `SV001` (**Bảo vệ quyền riêng tư `Anti-IDOR`**).
@@ -72,7 +72,7 @@
 
 ---
 
-### 📈 Thành viên 5 (Thành viên Nòng cốt - 16% | Điểm đóng góp 9.5/10): Nguyễn Quang Hoàng (`N24DTCN032`)
+### 📈 Thành viên 5 (Thành viên Nòng cốt - 19% | Điểm đóng góp 9.8/10): Nguyễn Quang Hoàng (`N24DTCN032`)
 * **File code sở hữu:** `SessionManager.java` (Quản lý phiên Token RBAC & Tường lửa Anti-Spam / Brute-Force 4 tầng), **Network Chaos Simulator & 4 Bộ Kiểm thử Xâm nhập IDS** (`Tab 2 ServerGUI.java` + tham số giả lập nhiễu trên `UDPServer.java`), `InputValidator.java`, `ExcelExporter.java`, `ExcelImporter.java`, Biểu đồ Kép `Tab 3 ServerGUI.java`, `ValidationAndBusinessLogicTest.java`, `FullTeamDemoSimulationTest.java`.
 * **Thao tác bấm Demo (2.5 phút):**
   1. Trên **Tab 2 Server (`2. Thanh Tra & Giả Lập Mạng`)**: Bật **Network Chaos Simulator** (`Giả lập mất gói UDP: 40% Rớt Gói`, `Độ trễ: 150ms`). Xuống cửa sổ **Cổng Sinh Viên**, bấm **`Tải Đề Cương Ôn Tập (RUDP Stream)`** -> Chỉ log Server báo rớt gói có kiểm soát và Client tự động `ARQ Retransmit` ghép đủ 6 mảnh, khớp mã băm `SHA-256`. (Sau đó trả lại `0% Rớt Gói`, `0ms`).

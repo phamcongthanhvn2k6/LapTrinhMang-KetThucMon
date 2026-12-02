@@ -5,7 +5,7 @@ import java.io.Serializable;
 /**
  * ============================================================================
  * FILE: GradeAppeal.java
- * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (18%)
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Model (Data Transfer Object) biểu diễn Đơn Phúc Khảo Điểm Học Phần 2 Chiều

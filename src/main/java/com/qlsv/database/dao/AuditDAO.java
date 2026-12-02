@@ -17,7 +17,7 @@ import com.qlsv.database.ConnectionPool;
 /**
  * ============================================================================
  * FILE: AuditDAO.java
- * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (18%)
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Data Access Object chuyên trách ghi nhận và truy xuất Nhật ký Thanh tra
