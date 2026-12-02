@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * ============================================================================
  * FILE: ExcelExporter.java
- * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên (16%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Tiện ích Xuất Báo cáo Bảng điểm Sinh viên ra tệp Microsoft Excel chuẩn `.xlsx`

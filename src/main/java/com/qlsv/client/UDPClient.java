@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 32%)
  * - CÔNG DỤNG FILE: Trình khách giao thức mạng tin cậy RUDP 2.0 (Reliable UDP Client Engine).
  *   Cung cấp API giao tiếp mạng cho giao diện ClientGUI với cơ chế tự động truyền lại khi mất gói (Stop-and-Wait ARQ),
  *   xác thực chữ ký HMAC-SHA256 hai chiều, luồng lắng nghe thông báo đẩy Full-Duplex UDP Server-Push và truyền tệp phân mảnh.

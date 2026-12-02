@@ -19,14 +19,13 @@
 
 ## 2. KỊCH BẢN DEMO 12 PHÚT & CÂU HỎI VẤN ĐÁP THEO TỪNG THÀNH VIÊN
 
-### 👑 Thành viên 1 (Nhóm Trưởng - 35%): Phạm Công Thành (`N24DTCN079`)
-* **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java` (Tab 1, 2, 4), `AppLauncher.java`.
-* **Thao tác bấm Demo (3 phút):**
+### 👑 Thành viên 1 (Nhóm Trưởng - 32%): Phạm Công Thành (`N24DTCN079`)
+* **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SessionManager.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java` (Tab 1, Stress Benchmark & Tab 4), `AppLauncher.java`.
+* **Thao tác bấm Demo (2.5 phút):**
   1. Chạy `run.bat` -> Bấm nút **1 (`KHỞI CHẠY CHẾ ĐỘ DEMO BÁO CÁO - 3 Cửa Sổ`)**.
   2. Trên **Tab 1 Server**: Chỉ cho thầy thấy màn hình đang khóa đỏ (chưa nhập khóa DES). Gõ thử khóa sai `QLSV_KEi` -> Báo lỗi `BadPaddingException`. Gõ khóa đúng **`QLSV_KEY`** -> Bấm `Áp Dụng Khóa & Giải Mã` -> Hiển thị 251 bản ghi (4 cột bản mã Base64 + cột Họ tên giải mã).
   3. Bấm nút tím **`Xoay Khóa & Tái Mã Hóa CSDL (DES <-> AES-256)`** -> Bản mã chuyển sang `GCM:...` (AES-256-GCM). Bấm **`Sao Lưu Snapshot`** để xuất file JSON có chữ ký `HMAC-SHA256`.
-  4. Chuyển sang **Tab 2 Server**: Bật `Giả lập mất gói UDP: 40% Rớt Gói`. Xuống cửa sổ **Cổng Sinh Viên**, bấm **`Tải Đề Cương Ôn Tập (RUDP Stream)`** -> Xem log Server báo rớt gói và Client tự động `ARQ Retransmit` ghép đủ 6 mảnh, kiểm tra khớp mã băm `SHA-256`. (Trả lại `0% Rớt Gói`).
-  5. Bấm **`Đo Kiểm Chịu Tải RUDP (50 Gói)`** và bấm lần lượt **4 nút Kiểm thử IDS**: `1. MITM (HMAC Tamper)`, `2. Replay Attack`, `3. Brute-Force 5 Lần`, `4. Spam / DoS Flood`.
+  4. Chuyển sang **Tab 2 Server**: Bấm **`Đo Kiểm Chịu Tải RUDP (50 Gói)`** để chứng minh thông lượng đa luồng (`ThreadPoolExecutor 20 workers`) và thử nút **`Tạm Dừng Server`** -> chứng minh sự kiện `SERVER_STOPPED` đóng băng ngay lập tức các cửa sổ Client.
 * **Câu hỏi vấn đáp trọng tâm:**
   - *Hỏi:* **Làm sao RUDP chống mất gói và chống ghi trùng CSDL khi rớt gói ACK?**
     - *Đáp:* Dùng `Stop-and-Wait ARQ` (`UDPClient.java` dòng 424): gán `sequenceNum`, đặt `setSoTimeout(2200)`, truyền lại tối đa 3 lần với `Exponential Backoff (150ms * attempt)`. Server có `responseCache` (`LinkedHashMap` LRU 500 `packetId` trong `UDPServer.java` dòng 72) nên nếu gói ghi truyền lại lần 2 do rớt ACK, Server trả ngay kết quả đã cache chứ không insert/update CSDL lần 2.
@@ -73,13 +72,16 @@
 
 ---
 
-### 📈 Thành viên 5 (13% | Điểm đóng góp 9.2/10): Nguyễn Quang Hoàng (`N24DTCN032`)
-* **File code sở hữu:** `InputValidator.java`, `ExcelExporter.java`, `ExcelImporter.java`, Biểu đồ Kép `Tab 3 ServerGUI.java`, `ValidationAndBusinessLogicTest.java`, `FullTeamDemoSimulationTest.java`.
-* **Thao tác bấm Demo (2 phút):**
-  1. Trên Form nhập điểm Giảng viên: Thử nhập tên có số (`Nguyễn Văn A 12`) hoặc điểm `12.0` -> `InputValidator` chặn ngay. Nhập điểm dấu phẩy `8,75` -> Tự chuẩn hóa thành `8.75`.
-  2. Bấm **`Tải File Mẫu`**, **`Nhập Excel`** và **`Xuất Báo Cáo`** (`.xlsx` Apache POI).
-  3. Mở **Tab 3 Server (`3. Biểu Đồ Học Lực`)**: Trình bày **Biểu đồ Kép `JFreeChart`** (Biểu đồ Tròn tỷ lệ xếp loại CPA hệ 4 + Biểu đồ Cột phổ điểm thang 10).
+### 📈 Thành viên 5 (16% | Điểm đóng góp 9.5/10): Nguyễn Quang Hoàng (`N24DTCN032`)
+* **File code sở hữu:** `InputValidator.java`, `ExcelExporter.java`, `ExcelImporter.java`, **Network Chaos Simulator & 4 Bộ Kiểm thử Xâm nhập IDS** (`Tab 2 ServerGUI.java` + tham số giả lập nhiễu trên `UDPServer.java`), Biểu đồ Kép `Tab 3 ServerGUI.java`, `ValidationAndBusinessLogicTest.java`, `FullTeamDemoSimulationTest.java`.
+* **Thao tác bấm Demo (2.5 phút):**
+  1. Trên **Tab 2 Server (`2. Thanh Tra & Giả Lập Mạng`)**: Bật **Network Chaos Simulator** (`Giả lập mất gói UDP: 40% Rớt Gói`, `Độ trễ: 150ms`). Xuống cửa sổ **Cổng Sinh Viên**, bấm **`Tải Đề Cương Ôn Tập (RUDP Stream)`** -> Chỉ log Server báo rớt gói có kiểm soát và Client tự động `ARQ Retransmit` ghép đủ 6 mảnh, khớp mã băm `SHA-256`. (Sau đó trả lại `0% Rớt Gói`, `0ms`).
+  2. Bấm lần lượt **4 nút Kiểm thử Xâm nhập IDS (Red-Team Suite)**: `1. MITM (HMAC Tamper)`, `2. Replay Attack`, `3. Brute-Force 5 Lần`, `4. Spam / DoS Flood` -> Mở popup kết quả và chỉ các dòng cảnh báo đỏ vừa ghi nhận vào Bảng Thanh tra.
+  3. Trên Form nhập điểm Giảng viên: Thử nhập tên có số (`Nguyễn Văn A 12`) hoặc điểm `12.0` -> `InputValidator` chặn ngay. Nhập điểm dấu phẩy `8,75` -> Tự chuẩn hóa thành `8.75`. Bấm **`Tải File Mẫu`**, **`Nhập Excel`** và **`Xuất Báo Cáo`** (`.xlsx` Apache POI).
+  4. Mở **Tab 3 Server (`3. Biểu Đồ Học Lực`)**: Trình bày **Biểu đồ Kép `JFreeChart`** (Biểu đồ Tròn tỷ lệ xếp loại CPA hệ 4 + Biểu đồ Cột phổ điểm thang 10).
 * **Câu hỏi vấn đáp trọng tâm:**
+  - *Hỏi:* **Network Chaos Simulator và 4 bộ test xâm nhập của em kiểm thử những lớp bảo vệ mạng nào của Server?**
+    - *Đáp:* `Network Chaos Simulator` bơm tỷ lệ rớt gói (0–60%) và độ trễ (`Thread.sleep`) ngay trước khi xử lý gói trên `UDPServer` để kiểm chứng cơ chế `Stop-and-Wait ARQ Retransmission`. Còn 4 bộ test xâm nhập dùng `DatagramSocket` độc lập bắn trực tiếp gói độc hại vào cổng `9876`: (1) sửa Payload sau khi ký để test `HMAC-SHA256`, (2) đặt Timestamp lùi 15 phút để test cửa sổ `Anti-Replay ±5 phút`, (3) gửi 6 lần sai mật khẩu để test khóa tài khoản `Brute-Force 60s`, và (4) bắn dồn 20 gói `SUBMIT_GRADE_APPEAL` liên tiếp để test `Sliding Window Anti-Spam Rate Limiter`.
   - *Hỏi:* **Nếu người dùng nhập ký tự `|` vào ô Lý do phúc khảo thì giao thức RUDP có bị lỗi tách chuỗi `split("\\|")` không?**
     - *Đáp:* Không, vì hàm `InputValidator.validateAndSanitizeReasonOrNote()` (dòng 42) đã lọc và thay thế toàn bộ ký tự phân cách giao thức `|` thành `/` trước khi đóng gói và xử lý trên Server, chống hoàn toàn lỗi `Protocol Pipe-Delimiter Injection`.
 

@@ -3,7 +3,7 @@ package com.qlsv.network;
 /**
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 32%)
  * - CÔNG DỤNG FILE: Định nghĩa toàn bộ 38 mã lệnh (Opcode / PacketType) của giao thức mạng RUDP 2.0
  *   dùng để giao tiếp hai chiều giữa UDPClient và UDPServer (Heartbeat, Xác thực RBAC, CRUD điểm mã hóa,
  *   Truyền tệp đề cương phân mảnh, Phúc khảo điểm 2 chiều, Đăng ký tín chỉ, Xoay khóa mật mã và Server-Push).

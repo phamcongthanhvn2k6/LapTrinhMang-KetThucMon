@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 32%)
  * - CÔNG DỤNG FILE: Cấu trúc khung gói tin tầng ứng dụng RUDP 2.0 (Reliable UDP Packet Frame).
  *   Đảm nhận đóng gói JSON, nén tự động GZIP (> 512 bytes) chống phân mảnh MTU, ký số toàn vẹn
  *   11 trường bằng HMAC-SHA256 và kiểm tra cửa sổ thời gian chống tấn công phát lại (Anti-Replay +-5 phút).
