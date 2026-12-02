@@ -7,7 +7,7 @@ import com.qlsv.model.StudentData;
 /**
  * ============================================================================
  * FILE: InputValidator.java
- * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên Nòng cốt (18%)
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên Nòng cốt (16%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Bộ Kiểm tra & Chuẩn hóa Dữ liệu Đầu vào Tập trung (Centralized Client & Server-side

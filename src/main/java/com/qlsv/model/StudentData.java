@@ -5,7 +5,7 @@ import java.io.Serializable;
 /**
  * ============================================================================
  * FILE: StudentData.java
- * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Model (Data Transfer Object) đóng gói dữ liệu đầu vào khi Giảng viên

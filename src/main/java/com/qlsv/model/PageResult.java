@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * ============================================================================
  * FILE: PageResult.java
- * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Model Generic (`PageResult<T>`) đóng gói kết quả trả về của truy vấn phân trang

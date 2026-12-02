@@ -11,7 +11,7 @@ import com.qlsv.model.SqlConfig;
 /**
  * ============================================================================
  * FILE: DatabaseConfigLoader.java
- * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Đọc và ghi tệp cấu hình kết nối CSDL bên ngoài (`db.properties`), giúp tách biệt

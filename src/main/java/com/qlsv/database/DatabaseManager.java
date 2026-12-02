@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * ============================================================================
  * FILE: DatabaseManager.java
- * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Facade trung tâm (Singleton) điều phối toàn bộ tầng Cơ sở dữ liệu của hệ thống.

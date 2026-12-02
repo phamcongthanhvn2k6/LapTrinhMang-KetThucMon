@@ -10,7 +10,7 @@ import com.zaxxer.hikari.HikariDataSource;
 /**
  * ============================================================================
  * FILE: ConnectionPool.java
- * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Quản lý Hồ kết nối Cơ sở dữ liệu đa luồng hiệu năng cao (HikariCP Connection Pool).

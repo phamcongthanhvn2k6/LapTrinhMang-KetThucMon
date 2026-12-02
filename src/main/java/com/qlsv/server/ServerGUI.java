@@ -28,13 +28,13 @@ import java.util.Map;
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
  * - THÀNH VIÊN ĐỒNG PHỤ TRÁCH THEO TAB ĐỘC LẬP:
- *   + PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - 30%): Phụ trách Khung điều khiển Server RUDP,
+ *   + PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - 35%): Phụ trách Khung điều khiển Server RUDP,
  *     Tab 1 (Kiểm chứng Mã hóa CSDL DES/AES-256, Mở khóa DES 8-byte thủ công, Màn hình khóa Zero-Leakage Lockout,
  *     Xoay khóa trực tuyến Live Key Rotation, Sao lưu/Khôi phục Snapshot HMAC), Đo kiểm chịu tải Stress Benchmark
  *     50 gói đa luồng và Tab 4 (Nhật ký hệ thống).
  *   + NGUYỄN DUY QUANG NHẬT (Mã SV: N24DTCN119 - 18%): Phụ trách Bảng Nhật ký Thanh tra Bất biến (Tab 2 Audit Table)
  *     kết nối trực tiếp với cơ chế Lưu trữ Kép (Dual-Persistence AuditDAO).
- *   + NGUYỄN QUANG HOÀNG (Mã SV: N24DTCN032 - 18%): Phụ trách Phòng thí nghiệm Giả lập Mạng (Network Chaos Simulator:
+ *   + NGUYỄN QUANG HOÀNG (Mã SV: N24DTCN032 - 16%): Phụ trách Phòng thí nghiệm Giả lập Mạng (Network Chaos Simulator:
  *     rớt gói 0–60%, độ trễ 0–300ms), Bộ 4 kịch bản Kiểm thử Xâm nhập IDS (MITM HMAC Tamper, Replay Attack,
  *     Brute-Force 5x, Spam/DoS Flood) trên Tab 2 và Tab 3 (Biểu đồ Kép JFreeChart: Biểu đồ Tròn tỷ lệ xếp loại
  *     học lực CPA hệ 4 & Biểu đồ Cột phổ điểm tổng kết học phần thang 10).

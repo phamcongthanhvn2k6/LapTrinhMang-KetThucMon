@@ -13,7 +13,7 @@ import com.qlsv.security.SecurityManager;
 /**
  * ============================================================================
  * FILE: TranscriptDAO.java
- * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Data Access Object quản lý Bảng điểm Đa học phần (`BangDiem` & `BangDiemChiTiet`),

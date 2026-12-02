@@ -20,7 +20,7 @@ import com.qlsv.util.InputValidator;
 /**
  * ============================================================================
  * FILE: StudentDAO.java
- * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Data Access Object cốt lõi xử lý toàn bộ truy vấn CRUD bảng `SinhVien` và

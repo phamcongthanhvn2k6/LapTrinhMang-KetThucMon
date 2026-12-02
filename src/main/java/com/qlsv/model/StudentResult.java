@@ -5,7 +5,7 @@ import java.io.Serializable;
 /**
  * ============================================================================
  * FILE: StudentResult.java
- * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Model trung tâm biểu diễn Kết quả Học tập, Điểm tích lũy, Xếp loại Học lực,

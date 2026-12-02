@@ -11,7 +11,7 @@ import java.util.Base64;
 /**
  * ============================================================================
  * FILE: PasswordHasher.java
- * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (8%)
+ * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (7%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Cung cấp dịch vụ Băm mật khẩu một chiều (One-Way Password Hashing) theo chuẩn

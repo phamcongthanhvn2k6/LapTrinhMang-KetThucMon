@@ -34,11 +34,11 @@ import java.util.stream.Collectors;
  *      - Phụ trách Tab 1: Cổng Sinh Viên Cá Nhân Hóa (Anti-IDOR Privacy Protection),
  *        Thuật toán Mô phỏng GPA Mục tiêu (Target GPA Simulator), Luồng Gửi Đơn Phúc Khảo
  *        Điểm Học Phần 2 Chiều (SUBMIT_APPEAL), và Đăng ký Tín chỉ Trực tuyến (REGISTER_COURSE).
- *   2. Cao Thành Long (MSSV: N24DTCN050 - 13%):
+ *   2. Cao Thành Long (MSSV: N24DTCN050 - 12%):
  *      - Phụ trách Tab 2: Phân hệ Quản lý Đào tạo của Giảng viên (CRUD Sinh viên, Chấm điểm
  *        đa môn học, Xuất Phiếu Báo Điểm HTML/In ấn, Hội đồng Xét Học bổng KKHT & Cảnh báo học vụ,
  *        Duyệt đơn phúc khảo & tự động nâng điểm RESOLVE_APPEAL).
- *   3. Dương Trung Dũng (MSSV: N24DTCN017 - 8%):
+ *   3. Dương Trung Dũng (MSSV: N24DTCN017 - 7%):
  *      - Phụ trách Hộp thoại Xác thực 3 Tab (Đăng Nhập / Đăng Ký / Quên Mật Khẩu) và
  *        cơ chế Phong tỏa Giao diện bắt buộc đăng nhập trước khi truy cập dữ liệu.
  * ============================================================================

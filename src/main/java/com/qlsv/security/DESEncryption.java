@@ -10,7 +10,7 @@ import java.util.Base64;
 /**
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 30%)
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 35%)
  * - CÔNG DỤNG FILE: Cài đặt thuật toán mã hóa khối đối xứng DES (Data Encryption Standard - 64-bit block / 8-byte key)
  *   theo đúng yêu cầu đề bài, tích hợp cơ chế kiểm tra nghiêm ngặt độ dài khóa 8 bytes và triệt tiêu lỗi trùng bit chẵn lẻ (LSB Parity).
  * - CHỨC NĂNG CÁC HÀM CHÍNH:

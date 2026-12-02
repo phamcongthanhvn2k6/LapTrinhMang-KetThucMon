@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * ============================================================================
  * FILE: StudentTranscript.java
- * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Model đại diện cho Hồ sơ Bảng điểm Tín chỉ Tổng hợp (Academic Transcript)

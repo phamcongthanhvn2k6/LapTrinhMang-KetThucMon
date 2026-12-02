@@ -5,7 +5,7 @@ import java.io.Serializable;
 /**
  * ============================================================================
  * FILE: SqlConfig.java
- * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (13%)
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Model đóng gói toàn bộ thông số cấu hình kết nối JDBC (Loại CSDL, Host,

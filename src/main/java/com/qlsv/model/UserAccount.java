@@ -5,7 +5,7 @@ import java.io.Serializable;
 /**
  * ============================================================================
  * FILE: UserAccount.java
- * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (8%)
+ * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (7%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Model đại diện cho Tài khoản Người dùng trong hệ thống phân quyền RBAC

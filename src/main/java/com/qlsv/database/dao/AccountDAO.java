@@ -12,7 +12,7 @@ import com.qlsv.security.PasswordHasher;
 /**
  * ============================================================================
  * FILE: AccountDAO.java
- * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (8%)
+ * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (7%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Lớp Data Access Object quản lý bảng TaiKhoan và thực thi các nghiệp vụ

@@ -19,7 +19,7 @@
 
 ## 2. KỊCH BẢN DEMO 12 PHÚT & CÂU HỎI VẤN ĐÁP THEO TỪNG THÀNH VIÊN
 
-### 👑 Thành viên 1 (Nhóm Trưởng - 30%): Phạm Công Thành (`N24DTCN079`)
+### 👑 Thành viên 1 (Nhóm Trưởng - 35%): Phạm Công Thành (`N24DTCN079`)
 * **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java` (Tab 1, Stress Benchmark & Tab 4), `AppLauncher.java`.
 * **Thao tác bấm Demo (2.5 phút):**
   1. Chạy `run.bat` -> Bấm nút **1 (`KHỞI CHẠY CHẾ ĐỘ DEMO BÁO CÁO - 3 Cửa Sổ`)**.
@@ -48,7 +48,7 @@
 
 ---
 
-### 🗄️ Thành viên 3 (13% | Điểm đóng góp 9.2/10): Hồ Quốc Khải (`N24DTCN042`)
+### 🗄️ Thành viên 3 (12% | Điểm đóng góp 9.0/10): Hồ Quốc Khải (`N24DTCN042`)
 * **File code sở hữu:** `DatabaseManager.java`, `ConnectionPool.java`, `DatabaseConfigLoader.java`, `SqlConfig.java`, `StudentDAO.java`, `SubjectDAO.java`, `docker-compose.yml`, `init.sql`.
 * **Thao tác bấm Demo (2 phút):**
   1. Mở **Tab 3 Client (`Cài Đặt Hệ Thống`)**: Giới thiệu kết nối `HikariCP Connection Pool` (tối đa 15 kết nối song song) tới `Supabase Cloud PostgreSQL` trên AWS Singapore.
@@ -59,7 +59,7 @@
 
 ---
 
-### 📊 Thành viên 4 (13% | Điểm đóng góp 9.2/10): Cao Thành Long (`N24DTCN050`)
+### 📊 Thành viên 4 (12% | Điểm đóng góp 9.0/10): Cao Thành Long (`N24DTCN050`)
 * **File code sở hữu:** `StudentResult.java`, `CourseGrade.java`, `StudentTranscript.java`, `TranscriptDAO.java`, Phân hệ Giảng viên (Tab 2 `ClientGUI.java`).
 * **Thao tác bấm Demo (2 phút):**
   1. Đăng nhập tài khoản Giảng viên (`giangvien / ptit123`).
@@ -72,7 +72,7 @@
 
 ---
 
-### 📈 Thành viên 5 (Thành viên Nòng cốt - 18% | Điểm đóng góp 9.8/10): Nguyễn Quang Hoàng (`N24DTCN032`)
+### 📈 Thành viên 5 (Thành viên Nòng cốt - 16% | Điểm đóng góp 9.5/10): Nguyễn Quang Hoàng (`N24DTCN032`)
 * **File code sở hữu:** `SessionManager.java` (Quản lý phiên Token RBAC & Tường lửa Anti-Spam / Brute-Force 4 tầng), **Network Chaos Simulator & 4 Bộ Kiểm thử Xâm nhập IDS** (`Tab 2 ServerGUI.java` + tham số giả lập nhiễu trên `UDPServer.java`), `InputValidator.java`, `ExcelExporter.java`, `ExcelImporter.java`, Biểu đồ Kép `Tab 3 ServerGUI.java`, `ValidationAndBusinessLogicTest.java`, `FullTeamDemoSimulationTest.java`.
 * **Thao tác bấm Demo (2.5 phút):**
   1. Trên **Tab 2 Server (`2. Thanh Tra & Giả Lập Mạng`)**: Bật **Network Chaos Simulator** (`Giả lập mất gói UDP: 40% Rớt Gói`, `Độ trễ: 150ms`). Xuống cửa sổ **Cổng Sinh Viên**, bấm **`Tải Đề Cương Ôn Tập (RUDP Stream)`** -> Chỉ log Server báo rớt gói có kiểm soát và Client tự động `ARQ Retransmit` ghép đủ 6 mảnh, khớp mã băm `SHA-256`. (Sau đó trả lại `0% Rớt Gói`, `0ms`).
@@ -87,7 +87,7 @@
 
 ---
 
-### 🔐 Thành viên 6 (8% | Điểm đóng góp 8.0/10): Dương Trung Dũng (`N24DTCN017`)
+### 🔐 Thành viên 6 (7% | Điểm đóng góp 8.0/10): Dương Trung Dũng (`N24DTCN017`)
 * **File code sở hữu:** `AccountDAO.java`, `PasswordHasher.java`, `UserAccount.java`.
 * **Thao tác bấm Demo (1.5 phút):**
   1. Trên Client, bấm nút **`Tài Khoản & Vai Trò ▼`** -> Chọn **`Đăng Ký Tài Khoản Mới (SHA-256 + 16B Salt)...`**.
