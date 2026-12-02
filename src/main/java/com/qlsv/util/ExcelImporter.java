@@ -10,31 +10,16 @@ import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * ============================================================================
  * FILE: ExcelImporter.java
- * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên Nòng cốt (19%)
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên Nòng cốt
  * ============================================================================
- * 1. CÔNG DỤNG CỦA FILE:
- *    - Tiện ích Nhập hàng loạt (Batch Import) danh sách điểm sinh viên từ tệp Excel `.xlsx`
- *      và Sinh tệp Biểu mẫu Excel chuẩn (`generateSampleExcelTemplate`).
- *
- * 2. CHỨC NĂNG CỦA TỪNG HÀM:
- *    - importStudentsFromExcel(File file):
- *      + Đọc từng dòng trong Sheet đầu tiên của tệp `.xlsx` bằng Apache POI.
- *      + Hỗ trợ linh hoạt cả 2 cấu trúc cột: Biểu mẫu ngắn (5 cột) và Biểu mẫu đầy đủ xuất ra từ hệ thống (8+ cột).
- *      + Gọi `InputValidator` để kiểm tra nghiêm ngặt Mã SV, Họ tên, Lớp và Điểm số `[0.0 - 10.0]`
- *        (báo lỗi chính xác số thứ tự dòng Excel nếu dữ liệu sai).
- *      + Tự động khử trùng lặp Mã SV trong cùng 1 file bằng `LinkedHashMap`.
- *    - generateSampleExcelTemplate(File fileToSave): Tạo tệp Excel mẫu có sẵn tiêu đề cột
- *      và 5 sinh viên mẫu để Giảng viên tải về điền điểm nhanh.
- *
- * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
- *    - Sau khi `ExcelImporter` đọc xong danh sách `List<StudentData>`, `ClientGUI` sẽ đóng gói
- *      vào gói tin `IMPORT_BATCH` truyền qua RUDP (tự động cắt mảnh nếu file lớn) và `StudentDAO`
- *      sẽ lưu toàn bộ trong 1 Transaction ACID duy nhất.
+ * Đọc danh sách sinh viên từ file Excel (.xlsx) theo tên tiêu đề cột linh hoạt:
+ * Hỗ trợ cả biểu mẫu 6 cột lẫn tệp 12 cột do ExcelExporter xuất ra (Round-Trip).
  * ============================================================================
  */
 public class ExcelImporter {
@@ -52,36 +37,52 @@ public class ExcelImporter {
                 throw new Exception("File Excel không có Sheet nào!");
             }
             Sheet sheet = workbook.getSheetAt(0);
-            if (sheet == null) {
-                throw new Exception("File Excel không có Sheet hợp lệ!");
+            if (sheet == null || sheet.getLastRowNum() < 1) {
+                throw new Exception("File Excel không có dữ liệu!");
             }
 
-            int startRow = 1; // Row 0 is header
-            for (int r = startRow; r <= sheet.getLastRowNum(); r++) {
+            Row headerRow = sheet.getRow(0);
+            int idxMaSv = 1;
+            int idxHoTen = 2;
+            int idxMath = 3;
+            int idxLit = 4;
+            int idxEng = 5;
+
+            if (headerRow != null) {
+                for (int c = 0; c < headerRow.getLastCellNum(); c++) {
+                    String h = getCellValueAsString(headerRow.getCell(c)).trim().toLowerCase(Locale.ROOT);
+                    if (h.contains("mã sv") || h.contains("mã sinh viên") || h.equals("masv")) {
+                        idxMaSv = c;
+                    } else if (h.contains("họ và tên") || h.contains("họ tên") || h.equals("hoten")) {
+                        idxHoTen = c;
+                    } else if (h.contains("toán") || h.contains("chuyên cần")) {
+                        idxMath = c;
+                    } else if (h.contains("văn") || h.contains("giữa kỳ")) {
+                        idxLit = c;
+                    } else if (h.contains("tiếng anh") || h.contains("điểm anh") || h.equals("anh") || h.contains("cuối kỳ") || h.contains("thi kết thúc")) {
+                        idxEng = c;
+                    }
+                }
+            }
+
+            for (int r = 1; r <= sheet.getLastRowNum(); r++) {
                 Row row = sheet.getRow(r);
                 if (row == null) continue;
 
-                Cell cellMaSV = row.getCell(1);
-                Cell cellHoTen = row.getCell(2);
-                Cell cellCC = row.getCell(3);
-                Cell cellGK = row.getCell(4);
-                Cell cellCK = row.getCell(5);
+                String rawMaSV = getCellValueAsString(row.getCell(idxMaSv)).trim();
+                String rawHoTen = getCellValueAsString(row.getCell(idxHoTen)).trim();
 
-                String rawMaSV = getCellValueAsString(cellMaSV).trim();
-                String rawHoTen = getCellValueAsString(cellHoTen).trim();
-
-                // Bỏ qua dòng trống hoàn toàn
                 if (rawMaSV.isEmpty() && rawHoTen.isEmpty()) continue;
 
                 int displayRow = r + 1;
                 try {
                     String maSV = InputValidator.normalizeAndValidateStudentId(rawMaSV);
                     String hoTen = InputValidator.normalizeAndValidateFullName(rawHoTen);
-                    double diemCC = parseCellScoreStrict(cellCC, "Điểm Chuyên cần (Cột D)");
-                    double diemGK = parseCellScoreStrict(cellGK, "Điểm Giữa kỳ (Cột E)");
-                    double diemCK = parseCellScoreStrict(cellCK, "Điểm Thi kết thúc (Cột F)");
+                    double diemToan = parseCellScoreStrict(row.getCell(idxMath), "Điểm Toán");
+                    double diemVan = parseCellScoreStrict(row.getCell(idxLit), "Điểm Văn");
+                    double diemAnh = parseCellScoreStrict(row.getCell(idxEng), "Điểm Tiếng Anh");
 
-                    deduplicatedMap.put(maSV, new StudentData(maSV, hoTen, diemCC, diemGK, diemCK));
+                    deduplicatedMap.put(maSV, new StudentData(maSV, hoTen, diemToan, diemVan, diemAnh));
                 } catch (IllegalArgumentException ex) {
                     throw new Exception("Lỗi dữ liệu tại Dòng " + displayRow + ": " + ex.getMessage());
                 }
@@ -97,7 +98,7 @@ public class ExcelImporter {
 
     public static void createSampleTemplate(File destination) throws Exception {
         try (Workbook workbook = new XSSFWorkbook()) {
-            Sheet sheet = workbook.createSheet("BangDiemTinChi_PTIT");
+            Sheet sheet = workbook.createSheet("BangDiemSinhVien");
 
             Font headerFont = workbook.createFont();
             headerFont.setBold(true);
@@ -112,7 +113,7 @@ public class ExcelImporter {
             Row headerRow = sheet.createRow(0);
             String[] headers = {
                     "STT", "Mã Sinh Viên", "Họ và Tên Sinh Viên",
-                    "Chuyên Cần (10%)", "Giữa Kỳ (20%)", "Thi Kết Thúc (70%)"
+                    "Điểm Toán", "Điểm Văn", "Điểm Tiếng Anh"
             };
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
@@ -124,7 +125,7 @@ public class ExcelImporter {
                     {1, "SV251", "Trần Minh Quân", 9.0, 8.5, 9.2},
                     {2, "SV252", "Lê Thu Hà", 9.5, 9.0, 8.8},
                     {3, "SV253", "Phạm Hoàng Nam", 8.0, 7.5, 7.8},
-                    {4, "SV254", "Vũ Mai Phương", 4.0, 7.0, 6.5}
+                    {4, "SV254", "Vũ Mai Phương", 6.5, 7.0, 7.5}
             };
 
             for (int r = 0; r < samples.length; r++) {

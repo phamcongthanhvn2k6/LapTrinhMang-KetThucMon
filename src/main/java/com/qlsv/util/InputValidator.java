@@ -135,15 +135,15 @@ public class InputValidator {
         }
         String cleanId = normalizeAndValidateStudentId(data.getStudentId());
         String cleanName = normalizeAndValidateFullName(data.getFullName());
-        double cleanCC = validateScoreValue(data.getScoreMath(), "Điểm Chuyên cần (10%)");
-        double cleanGK = validateScoreValue(data.getScoreLiterature(), "Điểm Giữa kỳ (20%)");
-        double cleanCK = validateScoreValue(data.getScoreEnglish(), "Điểm Thi kết thúc (70%)");
+        double cleanMath = validateScoreValue(data.getScoreMath(), "Điểm Toán");
+        double cleanLit = validateScoreValue(data.getScoreLiterature(), "Điểm Văn");
+        double cleanEng = validateScoreValue(data.getScoreEnglish(), "Điểm Tiếng Anh");
 
         data.setStudentId(cleanId);
         data.setFullName(cleanName);
-        data.setScoreMath(cleanCC);
-        data.setScoreLiterature(cleanGK);
-        data.setScoreEnglish(cleanCK);
+        data.setScoreMath(cleanMath);
+        data.setScoreLiterature(cleanLit);
+        data.setScoreEnglish(cleanEng);
         return data;
     }
 }

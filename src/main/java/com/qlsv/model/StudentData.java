@@ -5,23 +5,10 @@ import java.io.Serializable;
 /**
  * ============================================================================
  * FILE: StudentData.java
- * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên
  * ============================================================================
- * 1. CÔNG DỤNG CỦA FILE:
- *    - Lớp Model (Data Transfer Object) đóng gói dữ liệu đầu vào khi Giảng viên
- *      Thêm mới (`ADD_STUDENT`), Cập nhật điểm (`UPDATE_STUDENT`) hoặc Import danh sách
- *      sinh viên hàng loạt từ tệp Excel (`IMPORT_BATCH`).
- *
- * 2. CHỨC NĂNG CỦA TỪNG HÀM / THUỘC TÍNH:
- *    - studentId, fullName, className, dateOfBirth, gender, email, phoneNumber:
- *      Thông tin nhân khẩu học và định danh sinh viên.
- *    - scoreMath (Chuyên cần 10%), scoreLiterature (Giữa kỳ 20%), scoreEnglish (Cuối kỳ 70%):
- *      Ba cột điểm thành phần gửi lên Server để tính điểm tổng kết và mã hóa lưu vào CSDL.
- *
- * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
- *    - Trước khi `StudentData` được lưu xuống CSDL, cả Client và Server đều gọi
- *      `InputValidator.validateAndNormalizeStudentData()` để chuẩn hóa Mã SV viết hoa,
- *      Họ tên viết hoa chữ cái đầu (Title Case) và kiểm tra điểm nằm trong đoạn `[0.0, 10.0]`.
+ * DTO đóng gói dữ liệu đầu vào theo đúng Đề tài 12:
+ * Mã sinh viên, Họ tên sinh viên, Điểm Toán, Điểm Văn, Điểm Tiếng Anh.
  * ============================================================================
  */
 public class StudentData implements Serializable {
@@ -50,10 +37,10 @@ public class StudentData implements Serializable {
         this.scoreMath = scoreMath;
         this.scoreLiterature = scoreLiterature;
         this.scoreEnglish = scoreEnglish;
-        this.email = studentId.toLowerCase() + "@ptit.edu.vn";
+        this.email = (studentId != null ? studentId.toLowerCase() : "sv") + "@ptit.edu.vn";
     }
 
-    public StudentData(String studentId, String fullName, String className, String dateOfBirth, String gender, 
+    public StudentData(String studentId, String fullName, String className, String dateOfBirth, String gender,
                        String email, String phoneNumber, double scoreMath, double scoreLiterature, double scoreEnglish) {
         this.studentId = studentId;
         this.fullName = fullName;
@@ -169,7 +156,6 @@ public class StudentData implements Serializable {
                 "studentId='" + studentId + '\'' +
                 ", fullName='" + fullName + '\'' +
                 ", className='" + className + '\'' +
-                ", academicRank='" + academicRank + '\'' +
                 ", scoreMath=" + scoreMath +
                 ", scoreLiterature=" + scoreLiterature +
                 ", scoreEnglish=" + scoreEnglish +
