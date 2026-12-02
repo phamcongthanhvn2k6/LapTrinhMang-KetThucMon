@@ -1,0 +1,62 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.qlsv'
+version = '1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'com.microsoft.sqlserver:mssql-jdbc:12.6.1.jre11'
+    implementation 'com.mysql:mysql-connector-j:8.3.0'
+    implementation 'org.postgresql:postgresql:42.7.2'
+    implementation 'org.xerial:sqlite-jdbc:3.45.1.0'
+    implementation 'com.h2database:h2:2.2.224'
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    implementation 'com.formdev:flatlaf:3.4.1'
+    implementation 'org.apache.poi:poi-ooxml:5.2.5'
+    implementation 'org.jfree:jfreechart:1.5.4'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'file.encoding', 'UTF-8'
+}
+
+tasks.register('runLauncher', JavaExec) {
+    group = 'application'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.qlsv.AppLauncher'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+tasks.register('runServer', JavaExec) {
+    group = 'application'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.qlsv.server.ServerGUI'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+tasks.register('runClient', JavaExec) {
+    group = 'application'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.qlsv.client.ClientGUI'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
