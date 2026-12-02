@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * ============================================================================
  * FILE: ExcelImporter.java
- * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên (16%)
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên Nòng cốt (18%)
  * ============================================================================
  * 1. CÔNG DỤNG CỦA FILE:
  *    - Tiện ích Nhập hàng loạt (Batch Import) danh sách điểm sinh viên từ tệp Excel `.xlsx`

@@ -27,9 +27,11 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 32%)
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 30%)
  *   + Đồng phụ trách mô-đun bơm nhiễu giả lập Network Chaos Simulator (setSimulatedDropRatePercent / setSimulatedLatencyMs):
- *     NGUYỄN QUANG HOÀNG (Mã SV: N24DTCN032 - 16%) phục vụ kịch bản kiểm thử mạng & xâm nhập.
+ *     NGUYỄN QUANG HOÀNG (Mã SV: N24DTCN032 - 18%) phục vụ kịch bản kiểm thử mạng & xâm nhập.
+ *   + Đồng phụ trách mô-đun bơm nhiễu giả lập Network Chaos Simulator (setSimulatedDropRatePercent / setSimulatedLatencyMs):
+ *     NGUYỄN QUANG HOÀNG (Mã SV: N24DTCN032 - 13%) phục vụ kịch bản kiểm thử mạng & xâm nhập.
  * - CÔNG DỤNG FILE: Máy chủ RUDP 2.0 Phân Tán Đa Luồng (ThreadPoolExecutor 20 Workers trên cổng UDP 9876).
  *   Xử lý toàn bộ yêu cầu từ các máy trạm UDPClient, kiểm tra bảo mật 5 lớp (HMAC-SHA256, Anti-Replay,
  *   Anti-Spam Rate Limiter, Zero-Trust RBAC, Anti-IDOR Privacy) và điều phối kênh đẩy Full-Duplex UDP Server-Push.

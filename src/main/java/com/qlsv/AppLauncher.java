@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * =================================================================================================
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 32%)
+ * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 30%)
  * - CÔNG DỤNG FILE: Trung tâm Điều hành & Khởi chạy Hệ thống Phân tán (Main Entry Point & Demo Hub).
  *   Cho phép mở riêng lẻ hoặc mở song song cùng lúc 3 cửa sổ (Máy chủ RUDP + Phân hệ Giảng viên + Cổng Sinh viên)
  *   và tự động chia bố cục màn hình (Tiling Layout) phục vụ báo cáo đồ án trực quan.

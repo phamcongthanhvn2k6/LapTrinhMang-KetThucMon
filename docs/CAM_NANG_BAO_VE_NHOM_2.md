@@ -19,8 +19,8 @@
 
 ## 2. KỊCH BẢN DEMO 12 PHÚT & CÂU HỎI VẤN ĐÁP THEO TỪNG THÀNH VIÊN
 
-### 👑 Thành viên 1 (Nhóm Trưởng - 32%): Phạm Công Thành (`N24DTCN079`)
-* **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SessionManager.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java` (Tab 1, Stress Benchmark & Tab 4), `AppLauncher.java`.
+### 👑 Thành viên 1 (Nhóm Trưởng - 30%): Phạm Công Thành (`N24DTCN079`)
+* **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java` (Tab 1, Stress Benchmark & Tab 4), `AppLauncher.java`.
 * **Thao tác bấm Demo (2.5 phút):**
   1. Chạy `run.bat` -> Bấm nút **1 (`KHỞI CHẠY CHẾ ĐỘ DEMO BÁO CÁO - 3 Cửa Sổ`)**.
   2. Trên **Tab 1 Server**: Chỉ cho thầy thấy màn hình đang khóa đỏ (chưa nhập khóa DES). Gõ thử khóa sai `QLSV_KEi` -> Báo lỗi `BadPaddingException`. Gõ khóa đúng **`QLSV_KEY`** -> Bấm `Áp Dụng Khóa & Giải Mã` -> Hiển thị 251 bản ghi (4 cột bản mã Base64 + cột Họ tên giải mã).
@@ -72,8 +72,8 @@
 
 ---
 
-### 📈 Thành viên 5 (16% | Điểm đóng góp 9.5/10): Nguyễn Quang Hoàng (`N24DTCN032`)
-* **File code sở hữu:** `InputValidator.java`, `ExcelExporter.java`, `ExcelImporter.java`, **Network Chaos Simulator & 4 Bộ Kiểm thử Xâm nhập IDS** (`Tab 2 ServerGUI.java` + tham số giả lập nhiễu trên `UDPServer.java`), Biểu đồ Kép `Tab 3 ServerGUI.java`, `ValidationAndBusinessLogicTest.java`, `FullTeamDemoSimulationTest.java`.
+### 📈 Thành viên 5 (Thành viên Nòng cốt - 18% | Điểm đóng góp 9.8/10): Nguyễn Quang Hoàng (`N24DTCN032`)
+* **File code sở hữu:** `SessionManager.java` (Quản lý phiên Token RBAC & Tường lửa Anti-Spam / Brute-Force 4 tầng), **Network Chaos Simulator & 4 Bộ Kiểm thử Xâm nhập IDS** (`Tab 2 ServerGUI.java` + tham số giả lập nhiễu trên `UDPServer.java`), `InputValidator.java`, `ExcelExporter.java`, `ExcelImporter.java`, Biểu đồ Kép `Tab 3 ServerGUI.java`, `ValidationAndBusinessLogicTest.java`, `FullTeamDemoSimulationTest.java`.
 * **Thao tác bấm Demo (2.5 phút):**
   1. Trên **Tab 2 Server (`2. Thanh Tra & Giả Lập Mạng`)**: Bật **Network Chaos Simulator** (`Giả lập mất gói UDP: 40% Rớt Gói`, `Độ trễ: 150ms`). Xuống cửa sổ **Cổng Sinh Viên**, bấm **`Tải Đề Cương Ôn Tập (RUDP Stream)`** -> Chỉ log Server báo rớt gói có kiểm soát và Client tự động `ARQ Retransmit` ghép đủ 6 mảnh, khớp mã băm `SHA-256`. (Sau đó trả lại `0% Rớt Gói`, `0ms`).
   2. Bấm lần lượt **4 nút Kiểm thử Xâm nhập IDS (Red-Team Suite)**: `1. MITM (HMAC Tamper)`, `2. Replay Attack`, `3. Brute-Force 5 Lần`, `4. Spam / DoS Flood` -> Mở popup kết quả và chỉ các dòng cảnh báo đỏ vừa ghi nhận vào Bảng Thanh tra.
