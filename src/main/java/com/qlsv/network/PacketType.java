@@ -48,6 +48,7 @@ public enum PacketType {
     BROADCAST_ANNOUNCEMENT,   // Admin/Teacher broadcasts announcement to all active clients
     GET_AUDIT_LOGS,           // Admin requests security & grade audit trail
     AUDIT_LOGS_RESULT,        // Server returns recent audit trail records
+    CHUNK_FRAME,              // Transport-level chunk envelope for payloads > 58KB
     ACK,                      // RUDP Acknowledgment packet
     ERROR                     // Server returns error message
 }

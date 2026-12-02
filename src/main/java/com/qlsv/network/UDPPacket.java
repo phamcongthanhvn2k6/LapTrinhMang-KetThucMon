@@ -71,6 +71,18 @@ public class UDPPacket {
         return new UDPPacket(PacketType.PONG, true, "PONG_OK", null);
     }
 
+    public static UDPPacket createPong(boolean dbConnected, String dbSummary) {
+        String payload = dbConnected + "|" + (dbSummary != null ? dbSummary : "");
+        return new UDPPacket(PacketType.PONG, true, "PONG_OK", payload);
+    }
+
+    public static UDPPacket createChunkFrame(String transferId, int chunkIndex, int totalChunks, String base64Slice) {
+        UDPPacket pkt = new UDPPacket(PacketType.CHUNK_FRAME, true, transferId, base64Slice);
+        pkt.setChunkIndex(chunkIndex);
+        pkt.setTotalChunks(totalChunks);
+        return pkt;
+    }
+
     public static UDPPacket createLogin(String username, String password) {
         String json = gson.toJson(new String[]{username, password});
         return new UDPPacket(PacketType.LOGIN, true, "User Login Request", json);
