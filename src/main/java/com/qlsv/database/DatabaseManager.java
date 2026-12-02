@@ -2,6 +2,7 @@ package com.qlsv.database;
 
 import com.qlsv.database.dao.*;
 import com.qlsv.model.*;
+import com.qlsv.security.SecurityManager;
 
 import java.sql.*;
 import java.util.List;
@@ -10,44 +11,28 @@ import java.util.Map;
 /**
  * ============================================================================
  * FILE: DatabaseManager.java
- * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên
  * ============================================================================
- * 1. CÔNG DỤNG CỦA FILE:
- *    - Lớp Facade trung tâm (Singleton) điều phối toàn bộ tầng Cơ sở dữ liệu của hệ thống.
- *    - Kết nối HikariCP ConnectionPool với 5 lớp DAO chuyên biệt (StudentDAO, SubjectDAO,
- *      TranscriptDAO, AccountDAO, AuditDAO), đồng thời kiểm soát Cổng Khóa Giải Mã DES
- *      (Zero-Trust DES Key Unlock Gate).
- *
- * 2. CHỨC NĂNG CỦA TỪNG HÀM:
- *    - connect(SqlConfig config): Khởi tạo HikariCP Pool, tự động dựng Schema 5 bảng
- *      (MonHoc, SinhVien, BangDiemChiTiet, TaiKhoan, AuditLog, PhucKhaoDiem) và nạp dữ liệu mẫu.
- *    - ensureDesKeyUnlocked(): Chốt chặn bảo mật kiểm tra xem Quản trị viên đã nhập đúng
- *      khóa DES 8-byte trên ServerGUI chưa; nếu đang bị khóa (`desKeyUnlocked == false`),
- *      mọi truy vấn đọc/ghi điểm từ cả Server lẫn Client đều bị từ chối.
- *    - verifyDesKeyAgainstStoredData(String candidateKey): Kiểm tra thực tế khóa DES người dùng
- *      nhập bằng cách giải mã thử toàn bộ bản ghi trong CSDL trước khi mở khóa giao diện.
- *    - rotateDatabaseEncryptionScheme(boolean toAes256): Thực thi Xoay khóa & Tái mã hóa trực tiếp
- *      toàn bộ CSDL giữa chuẩn DES và chuẩn AES-256-GCM trong một Transaction.
- *    - exportJsonSnapshot(File targetFile): Xuất bản sao lưu (Disaster Recovery Snapshot)
- *      toàn bộ hồ sơ sinh viên đã giải mã ra file JSON.
- *
- * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
- *    - Mẫu thiết kế: Sử dụng đồng thời Singleton Pattern (đảm bảo duy nhất 1 trình quản lý DB)
- *      và Facade Pattern (gom các DAO phức tạp về một đầu mối giao tiếp duy nhất cho UDPServer).
+ * Facade trung tâm điều phối HikariCP ConnectionPool, các lớp DAO và
+ * Cổng khóa giải mã DES/AES (ensureDesKeyUnlocked).
+ * Không hardcode khóa giải mã trong mã nguồn; Quản trị viên tự nhập khóa trên ServerGUI.
  * ============================================================================
  */
 public class DatabaseManager {
 
     private static DatabaseManager instance;
     private SqlConfig currentConfig;
-    private String desKey = "QLSV_KEY";
-    private volatile boolean desKeyUnlocked = true; // Khi ServerGUI khởi chạy sẽ khóa lại (false) bắt buộc người dùng tự nhập khóa DES!
+    private volatile String desKey = null;
+    private volatile boolean desKeyUnlocked = false;
 
     private final StudentDAO studentDAO = new StudentDAO();
     private final SubjectDAO subjectDAO = new SubjectDAO();
     private final TranscriptDAO transcriptDAO = new TranscriptDAO();
     private final AccountDAO accountDAO = new AccountDAO();
     private final AuditDAO auditDAO = new AuditDAO();
+    private final AppealDAO appealDAO = new AppealDAO();
+    private final MaterialDAO materialDAO = new MaterialDAO();
+    private final ConfigDAO configDAO = new ConfigDAO();
 
     private DatabaseManager() {
     }
@@ -63,36 +48,85 @@ public class DatabaseManager {
         return desKey;
     }
 
-    public void setDesKey(String desKey) {
+    public synchronized void setDesKey(String desKey) {
         if (desKey != null && !desKey.trim().isEmpty()) {
             this.desKey = desKey.trim();
+        } else {
+            this.desKey = null;
         }
     }
 
     public boolean isDesKeyUnlocked() {
-        return desKeyUnlocked;
+        return desKeyUnlocked && desKey != null && !desKey.isEmpty();
     }
 
-    public void setDesKeyUnlocked(boolean unlocked) {
-        this.desKeyUnlocked = unlocked;
+    public synchronized void setDesKeyUnlocked(boolean unlocked) {
+        this.desKeyUnlocked = unlocked && this.desKey != null && !this.desKey.isEmpty();
     }
 
-    private void ensureDesKeyUnlocked() throws Exception {
-        if (!desKeyUnlocked) {
-            throw new Exception("CHƯA MỞ KHÓA BẢO MẬT DES TRÊN SERVER: Quản trị viên cần nhập Khóa DES (8 ký tự) trên Máy chủ để mở khóa giải mã CSDL!");
+    public synchronized void lockDesKey() {
+        this.desKeyUnlocked = false;
+    }
+
+    public void ensureDesKeyUnlocked() throws Exception {
+        if (!isDesKeyUnlocked()) {
+            throw new Exception("CHƯA MỞ KHÓA BẢO MẬT DES TRÊN SERVER: Quản trị viên cần nhập Khóa DES (8 ký tự) trên Máy chủ để mở khóa giải mã & ghi CSDL!");
         }
     }
 
+    /**
+     * Xác thực khóa nhập từ ServerGUI một cách nguyên tử (atomic):
+     * Chỉ mở khóa sau khi kiểm tra hợp lệ định dạng và giải mã thử thành công toàn bộ bản ghi hiện có.
+     */
+    public synchronized List<EncryptedRecord> verifyAndUnlockKey(String candidateKey) throws Exception {
+        if (!isConnected()) {
+            throw new Exception("CSDL chưa được kết nối!");
+        }
+        SecurityManager.validateKeyForCurrentAlgo(candidateKey);
+
+        List<EncryptedRecord> records = studentDAO.getAllRecordsForInspection(candidateKey);
+        int failCount = 0;
+        String firstErr = null;
+        for (EncryptedRecord rec : records) {
+            if (rec.diemTB < 0) {
+                failCount++;
+                if (firstErr == null) {
+                    firstErr = rec.hoTenDecrypted;
+                }
+            }
+        }
+        if (failCount > 0) {
+            this.desKeyUnlocked = false;
+            throw new Exception("Khóa giải mã không hợp lệ trên " + failCount + " bản ghi (" + firstErr + ")!");
+        }
+
+        this.desKey = candidateKey;
+        this.desKeyUnlocked = true;
+        return records;
+    }
+
+    /**
+     * Kết nối nghiêm ngặt tới CSDL được chỉ định (dùng cho gói CONNECT_DB từ Client).
+     * Nếu sai host/port/username/password sẽ ném lỗi rõ ràng về Client, không fallback âm thầm.
+     */
     public synchronized boolean connect(SqlConfig config) throws Exception {
+        return connect(config, false);
+    }
+
+    /**
+     * Kết nối tới CSDL với tùy chọn Auto-Fallback sang H2 Embedded (chỉ dùng cho nút Nạp nhanh Cloud).
+     */
+    public synchronized boolean connect(SqlConfig config, boolean allowFallbackToH2) throws Exception {
         this.currentConfig = config;
         try {
             ConnectionPool.init(config);
             try (Connection conn = ConnectionPool.getConnection()) {
                 createTablesIfNotExists(conn, config.getDbType());
             }
-        } catch (Exception cloudEx) {
-            if (config.getDbType() != SqlConfig.DbType.H2_EMBEDDED) {
-                System.err.println("[AUTO-FALLBACK DB] Kết nối " + config.getDbType() + " thất bại (" + cloudEx.getMessage() + "), tự động chuyển sang H2 Embedded dự phòng...");
+        } catch (Exception ex) {
+            ConnectionPool.closePool();
+            if (allowFallbackToH2 && config.getDbType() != SqlConfig.DbType.H2_EMBEDDED) {
+                System.err.println("[AUTO-FALLBACK DB] Kết nối " + config.getDbType() + " thất bại (" + ex.getMessage() + "), chuyển sang H2 Embedded dự phòng...");
                 SqlConfig fallbackConfig = new SqlConfig(SqlConfig.DbType.H2_EMBEDDED, "localhost", 0, "qlsv_h2", "sa", "");
                 this.currentConfig = fallbackConfig;
                 ConnectionPool.init(fallbackConfig);
@@ -100,19 +134,33 @@ public class DatabaseManager {
                     createTablesIfNotExists(conn, fallbackConfig.getDbType());
                 }
             } else {
-                throw cloudEx;
+                throw ex;
             }
         }
 
         subjectDAO.initDefaultSubjects();
         accountDAO.initDefaultAccounts();
+        appealDAO.initDefaultAppealsIfEmpty();
+        materialDAO.initDefaultMaterialsIfEmpty();
         return true;
+    }
+
+    public SqlConfig getCurrentConfig() {
+        return currentConfig;
+    }
+
+    public String getConnectionSummary() {
+        if (!isConnected() || currentConfig == null) {
+            return "Chưa kết nối";
+        }
+        return currentConfig.getDbType() + " (" + currentConfig.getHost() + ":" + currentConfig.getPort() + "/" + currentConfig.getDatabaseName() + ")";
     }
 
     private void createTablesIfNotExists(Connection connection, SqlConfig.DbType dbType) throws SQLException {
         if (connection == null) return;
 
         String autoIncId;
+        String longTextType = "TEXT";
         switch (dbType) {
             case POSTGRESQL:
                 autoIncId = "SERIAL PRIMARY KEY";
@@ -125,6 +173,7 @@ public class DatabaseManager {
                 break;
             case SQL_SERVER:
                 autoIncId = "INT IDENTITY(1,1) PRIMARY KEY";
+                longTextType = "NVARCHAR(MAX)";
                 break;
             case H2_EMBEDDED:
             default:
@@ -133,7 +182,6 @@ public class DatabaseManager {
         }
 
         try (Statement stmt = connection.createStatement()) {
-            // 1. Table SinhVien
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS SinhVien (" +
                     "MaSV VARCHAR(50) PRIMARY KEY, " +
                     "HoTenEncrypted VARCHAR(500) NOT NULL, " +
@@ -143,13 +191,11 @@ public class DatabaseManager {
                     "DiemTB DOUBLE PRECISION, " +
                     "CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
 
-            // 2. Table MonHoc
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS MonHoc (" +
                     "MaMon VARCHAR(20) PRIMARY KEY, " +
                     "TenMon VARCHAR(150) NOT NULL, " +
                     "SoTinChi INT DEFAULT 3)");
 
-            // 3. Table BangDiem
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS BangDiem (" +
                     "Id " + autoIncId + ", " +
                     "MaSV VARCHAR(50) NOT NULL, " +
@@ -161,7 +207,6 @@ public class DatabaseManager {
                     "DiemChu VARCHAR(5), " +
                     "DiemHe4 DOUBLE PRECISION)");
 
-            // 4. Table TaiKhoan
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS TaiKhoan (" +
                     "TenDangNhap VARCHAR(50) PRIMARY KEY, " +
                     "MatKhauHash VARCHAR(250) NOT NULL, " +
@@ -171,7 +216,6 @@ public class DatabaseManager {
                     "HoTen VARCHAR(100), " +
                     "Email VARCHAR(100))");
 
-            // 5. Table LichSuAudit
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS LichSuAudit (" +
                     "Id " + autoIncId + ", " +
                     "TenDangNhap VARCHAR(50), " +
@@ -179,6 +223,25 @@ public class DatabaseManager {
                     "ChiTiet VARCHAR(500), " +
                     "DiaChiIP VARCHAR(50), " +
                     "ThoiGian TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+
+            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS PhucKhaoDiem (" +
+                    "AppealId " + autoIncId + ", " +
+                    "MaSV VARCHAR(50) NOT NULL, " +
+                    "MaMon VARCHAR(20) NOT NULL, " +
+                    "LyDo VARCHAR(500) NOT NULL, " +
+                    "TrangThai VARCHAR(50) NOT NULL, " +
+                    "GhiChuGV VARCHAR(500), " +
+                    "ThoiGian VARCHAR(50))");
+
+            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS TaiLieuMonHoc (" +
+                    "MaMon VARCHAR(20) PRIMARY KEY, " +
+                    "NoiDung " + longTextType + " NOT NULL, " +
+                    "UpdatedBy VARCHAR(50), " +
+                    "UpdatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+
+            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS CauHinhHeThong (" +
+                    "ConfigKey VARCHAR(100) PRIMARY KEY, " +
+                    "ConfigValue VARCHAR(500) NOT NULL)");
         }
     }
 
@@ -220,10 +283,53 @@ public class DatabaseManager {
         return auditDAO.getRecentAuditLogs(limit);
     }
 
+    // Persistent Appeals, Course Materials & System Config
+    public List<GradeAppeal> getAllGradeAppeals() {
+        if (!isConnected()) return List.of();
+        return appealDAO.getAllAppeals();
+    }
+
+    public List<GradeAppeal> getGradeAppealsByStudent(String studentId) {
+        if (!isConnected()) return List.of();
+        return appealDAO.getAppealsByStudent(studentId);
+    }
+
+    public GradeAppeal createGradeAppeal(String studentId, String courseCode, String reason) throws Exception {
+        if (!isConnected()) throw new Exception("CSDL chưa được kết nối!");
+        return appealDAO.createAppeal(studentId, courseCode, reason);
+    }
+
+    public GradeAppeal resolveGradeAppeal(int appealId, boolean approved, double newProcScore, double newExamScore, String teacherNote) throws Exception {
+        if (!isConnected()) throw new Exception("CSDL chưa được kết nối!");
+        return appealDAO.resolveAppeal(appealId, approved, newProcScore, newExamScore, teacherNote);
+    }
+
+    public String getCourseMaterial(String courseCode) {
+        if (!isConnected()) return null;
+        return materialDAO.getMaterial(courseCode);
+    }
+
+    public void saveCourseMaterial(String courseCode, String content, String updatedBy) throws Exception {
+        if (!isConnected()) throw new Exception("CSDL chưa được kết nối!");
+        materialDAO.saveMaterial(courseCode, content, updatedBy);
+    }
+
+    public boolean getPersistedGradebookLocked() {
+        if (!isConnected()) return false;
+        return Boolean.parseBoolean(configDAO.getConfig("gradebook_locked", "false"));
+    }
+
+    public void setPersistedGradebookLocked(boolean locked) {
+        if (isConnected()) {
+            configDAO.setConfig("gradebook_locked", String.valueOf(locked));
+        }
+    }
+
     public StudentTranscript getDetailedTranscript(String studentId) throws Exception {
         if (!isConnected()) {
             throw new Exception("CSDL chưa được kết nối!");
         }
+        ensureDesKeyUnlocked();
         StudentResult student = getStudentDecrypted(studentId);
         return transcriptDAO.getDetailedTranscript(studentId, desKey, student);
     }
@@ -232,15 +338,22 @@ public class DatabaseManager {
         if (!isConnected()) {
             throw new Exception("CSDL chưa được kết nối!");
         }
+        ensureDesKeyUnlocked();
         StudentResult student = getStudentDecrypted(studentId);
         return transcriptDAO.updateCourseGrade(studentId, courseCode, processScore, examScore, desKey, student);
     }
 
-    public int rotateEncryptionForAllRecords(String newKey, com.qlsv.security.SecurityManager.EncryptionAlgo newAlgo) throws Exception {
+    public synchronized int rotateEncryptionForAllRecords(String newKey, SecurityManager.EncryptionAlgo newAlgo) throws Exception {
         if (!isConnected()) {
             throw new Exception("CSDL chưa được kết nối!");
         }
+        ensureDesKeyUnlocked();
         String cleanNewKey = (newKey != null && !newKey.trim().isEmpty()) ? newKey.trim() : this.desKey;
+        if (newAlgo == SecurityManager.EncryptionAlgo.DES) {
+            com.qlsv.security.DESEncryption.validateStrictEightByteKey(cleanNewKey);
+        } else if (cleanNewKey.length() < 8) {
+            throw new IllegalArgumentException("Khóa AES-256-GCM phải có ít nhất 8 ký tự!");
+        }
         int count = studentDAO.rotateKeyAndReEncryptAll(this.desKey, cleanNewKey, newAlgo);
         this.desKey = cleanNewKey;
         return count;
@@ -250,6 +363,7 @@ public class DatabaseManager {
         if (!isConnected()) {
             throw new Exception("CSDL chưa được kết nối!");
         }
+        ensureDesKeyUnlocked();
         return studentDAO.restoreEncryptedSnapshot(records);
     }
 
@@ -257,6 +371,7 @@ public class DatabaseManager {
         if (!isConnected()) {
             throw new Exception("CSDL chưa được kết nối!");
         }
+        ensureDesKeyUnlocked();
         return studentDAO.saveStudentBatch(list, desKey);
     }
 
@@ -264,6 +379,7 @@ public class DatabaseManager {
         if (!isConnected()) {
             throw new Exception("CSDL chưa được kết nối!");
         }
+        ensureDesKeyUnlocked();
         return studentDAO.saveStudentEncryptedAndCalculateResult(student, desKey);
     }
 
@@ -292,21 +408,24 @@ public class DatabaseManager {
     }
 
     public List<StudentResult> searchStudents(String query) throws Exception {
+        if (!isConnected()) {
+            return List.of();
+        }
         ensureDesKeyUnlocked();
         return studentDAO.searchStudents(query, desKey);
     }
 
-    public com.qlsv.model.PageResult<StudentResult> getStudentsPaged(int page, int pageSize) throws Exception {
+    public PageResult<StudentResult> getStudentsPaged(int page, int pageSize) throws Exception {
         if (!isConnected()) {
-            return new com.qlsv.model.PageResult<>(List.of(), page, pageSize, 0);
+            return new PageResult<>(List.of(), page, pageSize, 0);
         }
         ensureDesKeyUnlocked();
         return studentDAO.getStudentsPaged(page, pageSize, desKey);
     }
 
-    public com.qlsv.model.PageResult<StudentResult> searchStudentsPaged(String query, int page, int pageSize) throws Exception {
+    public PageResult<StudentResult> searchStudentsPaged(String query, int page, int pageSize) throws Exception {
         if (!isConnected()) {
-            return new com.qlsv.model.PageResult<>(List.of(), page, pageSize, 0);
+            return new PageResult<>(List.of(), page, pageSize, 0);
         }
         ensureDesKeyUnlocked();
         return studentDAO.searchStudentsPaged(query, page, pageSize, desKey);
@@ -343,7 +462,9 @@ public class DatabaseManager {
         return ConnectionPool.getConnection();
     }
 
-    public void closeConnection() {
+    public synchronized void closeConnection() {
         ConnectionPool.closePool();
+        this.currentConfig = null;
+        this.desKeyUnlocked = false;
     }
 }

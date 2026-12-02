@@ -120,22 +120,22 @@ public class DatabaseConfigLoader {
                     "db.h2.password=\n\n" +
                     "# 2. SQLite Embedded (Luu tru vao file qlsv_db.db)\n" +
                     "db.sqlite.database=qlsv_db\n\n" +
-                    "# 3. PostgreSQL / Supabase Cloud (Khuyen nghi de demo qua Internet)\n" +
+                    "# 3. PostgreSQL / Supabase Cloud\n" +
                     "db.postgresql.host=aws-0-ap-southeast-1.pooler.supabase.com\n" +
-                    "db.postgresql.port=5432\n" +
+                    "db.postgresql.port=6543\n" +
                     "db.postgresql.database=postgres\n" +
                     "db.postgresql.username=postgres.your-project-id\n" +
-                    "db.postgresql.password=your-password\n\n" +
-                    "# 4. MySQL Server (Localhost / Docker / XAMPP)\n" +
+                    "db.postgresql.password=CHANGE_ME\n\n" +
+                    "# 4. MySQL Server (Localhost / Docker Compose)\n" +
                     "db.mysql.host=localhost\n" +
                     "db.mysql.port=3306\n" +
-                    "db.mysql.database=qlsv_ptit\n" +
+                    "db.mysql.database=student_db\n" +
                     "db.mysql.username=root\n" +
-                    "db.mysql.password=root123\n\n" +
+                    "db.mysql.password=rootpassword\n\n" +
                     "# 5. Microsoft SQL Server (Localhost / Network)\n" +
                     "db.sqlserver.host=localhost\n" +
                     "db.sqlserver.port=1433\n" +
-                    "db.sqlserver.database=QLSV\n" +
+                    "db.sqlserver.database=student_db\n" +
                     "db.sqlserver.username=sa\n" +
                     "db.sqlserver.password=YourStrongPassword123\n";
             out.write(content.getBytes());
