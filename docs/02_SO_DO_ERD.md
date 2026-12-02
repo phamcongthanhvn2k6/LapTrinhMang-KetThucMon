@@ -90,7 +90,7 @@ Bảng lưu trữ thông tin đăng nhập và phân định quyền hạn sử 
 | Tên trường | Kiểu dữ liệu | Ràng buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
 | `TenDangNhap` | `VARCHAR(50)` | `PRIMARY KEY` | Tên đăng nhập duy nhất (VD: `admin`, `giangvien01`, `SV001`). |
-| `MatKhauHash` | `VARCHAR(250)`| `NOT NULL` | Mật khẩu đã băm an toàn bằng thuật toán SHA-256 + Salt. |
+| `MatKhauHash` | `VARCHAR(250)`| `NOT NULL` | Mật khẩu đã băm an toàn bằng thuật toán PBKDF2WithHmacSHA256 + 16-byte Salt. |
 | `VaiTro` | `VARCHAR(20)` | `NOT NULL` | Phân quyền vai trò (`ADMIN`, `GIANGVIEN`, `HOCSINH`). |
 | `MaSV` | `VARCHAR(50)` | `FOREIGN KEY` | Liên kết tới `SinhVien(MaSV)` nếu tài khoản thuộc vai trò HOCSINH. |
 | `LanDangNhapCuoi`|`TIMESTAMP` | `NULLABLE` | Thời gian lần truy cập gần nhất. |

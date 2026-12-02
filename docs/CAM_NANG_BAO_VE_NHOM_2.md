@@ -60,12 +60,12 @@
 ---
 
 ### 📊 Thành viên 4 (12% | Điểm đóng góp 9.0/10): Cao Thành Long (`N24DTCN050`)
-* **File code sở hữu:** `StudentResult.java`, `CourseGrade.java`, `StudentTranscript.java`, `TranscriptDAO.java`, Phân hệ Giảng viên (Tab 2 `ClientGUI.java`).
+* **File code sở hữu:** `StudentResult.java`, `CourseGrade.java`, `StudentTranscript.java`, `TranscriptDAO.java`, Phân hệ Giảng viên (`TeacherWorkspacePanel.java`).
 * **Thao tác bấm Demo (2 phút):**
   1. Đăng nhập tài khoản Giảng viên (`giangvien / ptit123`).
-  2. Chọn `SV001`, nhập thử **Chuyên cần = `4.0`**, Giữa kỳ = `9.0`, Thi = `9.0` -> Bấm **`LƯU ĐIỂM SINH VIÊN`** -> Chứng minh quy chế **Cấm thi (`CC < 5.0` -> Điểm chữ F, GPA = 0.0)**. Sửa lại điểm `9.0, 8.5, 9.0` -> Lưu lại.
-  3. Double-click vào `SV001` mở **`Bảng Điểm Môn Học`** -> Bấm **`Chấm / Sửa Điểm Môn Đang Chọn`** để sửa điểm riêng môn `INT1310`.
-  4. Bấm nút cam **`Học Bổng & Cảnh Báo`** để xem danh sách lọc tự động Học bổng KKHT (`100% - 120%`) và Cảnh báo học vụ.
+  2. Nhập `SV001`, Điểm **Toán = `9.0`, Văn = `8.0`, Tiếng Anh = `7.0`** -> Bấm **`GỬI SERVER (MÃ HÓA DES & TÍNH ĐTB)`** -> Server mã hóa DES, đọc lại từ SQL, giải mã và trả về `ĐTB = 8.00` (chuẩn Đề tài 12).
+  3. Chọn `SV001` mở **`Bảng Điểm Tín Chỉ SV`** (`BangDiem` với công thức `10% CC + 20% GK + 70% CK`, xét Cấm thi `CC < 5.0` và Điểm liệt `Thi < 4.0`) -> Sửa điểm riêng môn `INT1310`.
+  4. Bấm nút **`Học Bổng & Cảnh Báo`** để xem danh sách lọc tự động Học bổng KKHT (`100% - 120%`) và Cảnh báo học vụ.
 * **Câu hỏi vấn đáp trọng tâm:**
   - *Hỏi:* **Sự khác nhau giữa Tín chỉ đăng ký và Tín chỉ tích lũy trong `StudentTranscript.java` là gì?**
     - *Đáp:* Trong `StudentTranscript.recalculateGpa()` (dòng 42), `registeredCredits` là tổng số tín chỉ tất cả các môn đã học (dùng làm mẫu số tính GPA học kỳ), còn `totalCredits` (tín chỉ tích lũy) chỉ cộng các môn có `g.isPassed() == true` (không bị điểm F do Cấm thi hay Điểm liệt cuối kỳ `< 4.0`).
@@ -88,12 +88,12 @@
 ---
 
 ### 🔐 Thành viên 6 (7% | Điểm đóng góp 8.0/10): Dương Trung Dũng (`N24DTCN017`)
-* **File code sở hữu:** `AccountDAO.java`, `PasswordHasher.java`, `UserAccount.java`.
+* **File code sở hữu:** `AccountDAO.java`, `PasswordHasher.java`, `UserAccount.java`, `AuthDialog.java`.
 * **Thao tác bấm Demo (1.5 phút):**
-  1. Trên Client, bấm nút **`Tài Khoản & Vai Trò ▼`** -> Chọn **`Đăng Ký Tài Khoản Mới (SHA-256 + 16B Salt)...`**.
-  2. Chọn vai trò `GIANGVIEN`, thử nhập sai mã cấp quyền -> Bị chặn. Chọn lại `HOCSINH` (hoặc nhập đúng mã `PTIT-GV-2025`), đăng ký tài khoản mới.
-  3. Qua **Tab 1 Server**, bấm nút xanh ngọc **`Bảng Tài Khoản (SHA-256 + Salt)`** -> Chỉ rõ cột `Salt (Base64)` và `Bản Băm SHA-256`.
+  1. Trên Client, bấm nút **`Đăng Nhập / Đăng Ký`** -> Chọn Tab **`2. Đăng Ký Mới`**.
+  2. Chọn vai trò `GIANGVIEN`, thử nhập sai mã cấp quyền -> Bị chặn. Chọn lại `HOCSINH` (nhập đúng `MaSV` tồn tại trong `SinhVien`) hoặc nhập đúng mã `PTIT-GV-2025`, đăng ký tài khoản mới.
+  3. Qua **Tab 1 Server**, bấm nút xanh ngọc **`Bảng Tài Khoản (PBKDF2 + Salt)`** -> Chỉ rõ cột `Salt (Base64)` và `Bản Băm PBKDF2-HMAC-SHA256`.
 * **Câu hỏi vấn đáp trọng tâm:**
-  - *Hỏi:* **Tại sao phải dùng thêm Salt 16 bytes khi băm mật khẩu SHA-256?**
-    - *Đáp:* Trong `PasswordHasher.java`, mỗi tài khoản khi tạo hoặc đổi mật khẩu đều sinh `16 bytes SecureRandom Salt` riêng biệt để dù 2 người đặt cùng mật khẩu `ptit123` thì chuỗi Hash trong CSDL vẫn khác nhau hoàn toàn, chống tấn công từ điển và Rainbow Table.
+  - *Hỏi:* **Tại sao phải dùng thêm Salt 16 bytes khi băm mật khẩu PBKDF2WithHmacSHA256?**
+    - *Đáp:* Trong `PasswordHasher.java`, mỗi tài khoản khi tạo hoặc đổi mật khẩu đều sinh `16 bytes SecureRandom Salt` riêng biệt kết hợp `PBKDF2WithHmacSHA256` (31.000 vòng) để dù 2 người đặt cùng mật khẩu thì chuỗi Hash trong CSDL vẫn khác nhau hoàn toàn, chống tấn công từ điển, Rainbow Table và Brute-Force.
 

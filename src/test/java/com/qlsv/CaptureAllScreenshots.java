@@ -49,9 +49,10 @@ public class CaptureAllScreenshots {
                 // 1. Khởi tạo Database H2
                 SqlConfig h2Config = new SqlConfig(
                         SqlConfig.DbType.H2_EMBEDDED,
-                        "localhost", 0, "test_qlsv_db", "sa", ""
+                        "localhost", 0, "mem_capture_" + System.nanoTime(), "sa", ""
                 );
                 DatabaseManager.getInstance().connect(h2Config);
+                DatabaseManager.getInstance().verifyAndUnlockKey("QLSV_KEY");
 
                 DatabaseManager.getInstance().saveStudentEncryptedAndCalculateResult(
                         new StudentData("SV001", "Nguyễn Văn An", 9.2, 8.8, 9.5));
@@ -72,34 +73,12 @@ public class CaptureAllScreenshots {
                 serverGUI.setLocationRelativeTo(null);
                 serverGUI.setVisible(true);
 
-                // Server UDP đã được ServerGUI tự động khởi chạy trong toggleServer()
-                // Nạp dữ liệu vào bảng Server
-                Method refreshServerMethod = ServerGUI.class.getDeclaredMethod("refreshDataInspection");
-                refreshServerMethod.setAccessible(true);
-                refreshServerMethod.invoke(serverGUI);
-
                 // 3. Khởi tạo Client GUI
                 ClientGUI clientGUI = new ClientGUI();
                 clientGUI.setSize(1180, 760);
                 clientGUI.setLocationRelativeTo(null);
                 clientGUI.setVisible(true);
-
-                // Nạp danh sách sinh viên vào ClientGUI
-                List<StudentResult> mockStudents = new ArrayList<>();
-                mockStudents.add(createResult("SV003", "Phạm Minh Cường", 9.6, 9.8, 9.5));
-                mockStudents.add(createResult("SV001", "Nguyễn Văn An", 9.2, 8.8, 9.5));
-                mockStudents.add(createResult("SV005", "Đỗ Quỳnh Mai", 8.4, 8.6, 8.2));
-                mockStudents.add(createResult("SV002", "Lê Thị Bình", 7.5, 8.0, 8.5));
-                mockStudents.add(createResult("SV004", "Trần Hoài Nam", 6.0, 6.5, 6.2));
-                mockStudents.add(createResult("SV006", "Hoàng Anh Dũng", 5.2, 5.0, 5.5));
-
-                Field listField = ClientGUI.class.getDeclaredField("currentStudentList");
-                listField.setAccessible(true);
-                listField.set(clientGUI, mockStudents);
-
-                Method filterMethod = ClientGUI.class.getDeclaredMethod("applyFilters");
-                filterMethod.setAccessible(true);
-                filterMethod.invoke(clientGUI);
+                clientGUI.showStepCard(ClientGUI.CARD_WORKSPACE);
 
                 // Tạo các cửa sổ mẫu đẹp mắt
                 JFrame frameAuth = createTeacherAuthFrame();
@@ -116,35 +95,20 @@ public class CaptureAllScreenshots {
 
                 Timer timer = new Timer(1800, e -> {
                     try {
-                        // Nạp dữ liệu sinh viên vào ClientGUI ngay trước khi chụp
-                        listField.set(clientGUI, mockStudents);
-                        filterMethod.invoke(clientGUI);
-
                         // 1. Chụp Cổng Thông Tin Sinh Viên (Tab 0)
                         clientGUI.getMainTabbedPane().setSelectedIndex(0);
                         saveFrame(clientGUI, new File("screenshots/01_client_student_mode.png"));
-                        System.out.println("✅ Đã chụp: screenshots/01_client_student_mode.png");
+                        System.out.println("Đã chụp: screenshots/01_client_student_mode.png");
 
                         // 2. Chụp Teacher Auth Dialog
                         saveFrame(frameAuth, new File("screenshots/02_teacher_auth_dialog.png"));
                         frameAuth.dispose();
-                        System.out.println("✅ Đã chụp: screenshots/02_teacher_auth_dialog.png");
+                        System.out.println("Đã chụp: screenshots/02_teacher_auth_dialog.png");
 
-                        // 3. Mở khóa Giảng viên và chụp Phân hệ Quản Lý Đào Tạo (Tab 1)
-                        Field roleField = ClientGUI.class.getDeclaredField("currentRole");
-                        roleField.setAccessible(true);
-                        roleField.set(clientGUI, ClientGUI.UserRole.TEACHER);
-
-                        Method updateMethod = ClientGUI.class.getDeclaredMethod("updateRoleUI");
-                        updateMethod.setAccessible(true);
-                        updateMethod.invoke(clientGUI);
-
-                        listField.set(clientGUI, mockStudents);
-                        filterMethod.invoke(clientGUI);
-
+                        // 3. Chụp Phân hệ Quản Lý Đào Tạo (Tab 1)
                         clientGUI.getMainTabbedPane().setSelectedIndex(1);
                         saveFrame(clientGUI, new File("screenshots/03_client_teacher_mode.png"));
-                        System.out.println("✅ Đã chụp: screenshots/03_client_teacher_mode.png");
+                        System.out.println("Đã chụp: screenshots/03_client_teacher_mode.png");
 
                         // 4. Chụp Phiếu Điểm Chi Tiết
                         saveFrame(frameTranscript, new File("screenshots/04_student_transcript_modal.png"));
@@ -366,13 +330,13 @@ public class CaptureAllScreenshots {
         g.fill = GridBagConstraints.HORIZONTAL;
 
         g.gridx = 0; g.gridy = 0;
-        body.add(new JLabel("Mật khẩu Giảng viên:"), g);
+        body.add(new JLabel("Mật khẩu tài khoản:"), g);
         g.gridx = 1; g.gridy = 0; g.weightx = 1.0;
-        JPasswordField pf = new JPasswordField("ptit123", 15);
+        JPasswordField pf = new JPasswordField("******", 15);
         pf.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         body.add(pf, g);
 
-        JLabel tip = new JLabel("(*) Mật khẩu mặc định: ptit123. Học sinh không được cấp quyền.");
+        JLabel tip = new JLabel("(*) Nhập tài khoản và mật khẩu PBKDF2-HMAC-SHA256 đã đăng ký.");
         tip.setFont(new Font("Segoe UI", Font.ITALIC, 11));
         tip.setForeground(Color.GRAY);
         g.gridx = 0; g.gridy = 1; g.gridwidth = 2;

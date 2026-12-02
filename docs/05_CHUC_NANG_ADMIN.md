@@ -11,7 +11,7 @@ Giao diện Máy chủ trung tâm gồm **4 Tab chuyên sâu** giúp giám sát 
 ![Giao Diện Máy Chủ Server](../screenshots/06_server_data_inspection.png)
 
 ### 1.1. Tab 1 — Kiểm Tra Mã Hóa CSDL (`DES` / `AES-256-GCM`)
-- Hiển thị trực tiếp các trường bản mã (`Ciphertext Base64`) lưu trong bảng `SinhVien` trên Supabase PostgreSQL (`Họ Tên Mã Hóa`, `Chuyên Cần Enc`, `Giữa Kỳ Enc`, `Thi Kết Thúc Enc`) đối chiếu với cột Họ tên đã giải mã.
+- Hiển thị trực tiếp các trường bản mã (`Ciphertext Base64`) lưu trong bảng `SinhVien` trên SQL (`Họ Tên Mã Hóa`, `Điểm Toán Enc`, `Điểm Văn Enc`, `Tiếng Anh Enc`) đối chiếu với kết quả giải mã bằng khóa runtime nhập từ Admin (`QLSV_KEY` hoặc khóa 8 bytes tùy chọn).
 - Hỗ trợ chuyển đổi trực tiếp giữa thuật toán **DES (56-bit chuẩn đề bài)** và **AES-256-GCM (chuẩn mã hóa xác thực hiện đại có 12-byte IV & 128-bit Auth Tag)** mà vẫn tự động giải mã tương thích ngược 100% với dữ liệu cũ.
 
 ### 1.2. Tab 2 — Thanh Tra Điểm & Giả Lập Mạng RUDP (`Audit & Chaos Lab`)

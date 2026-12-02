@@ -22,9 +22,9 @@ LapTrinhMang-KetThucMon/
 └── src/main/java/com/qlsv/
     ├── AppLauncher.java                     # Trung tâm điều hành Demo Hub (Chế độ 3 cửa sổ song song 1-Click)
     ├── model/                               # Tầng Thực thể & Quy chế Học vụ (Domain Models)
-    │   ├── StudentData.java                 # Dữ liệu điểm thành phần đầu vào (10% CC, 20% GK, 70% CK)
-    │   ├── StudentResult.java               # Động cơ tính điểm tín chỉ, xét Cấm thi, Điểm liệt, Học bổng KKHT
-    │   ├── CourseGrade.java                 # Điểm chi tiết từng học phần tín chỉ
+    │   ├── StudentData.java                 # Dữ liệu điểm đầu vào Đề tài 12 (Toán, Văn, Tiếng Anh)
+    │   ├── StudentResult.java               # Kết quả giải mã ĐTB = (Toán+Văn+Anh)/3, GPA, xếp loại, học bổng
+    │   ├── CourseGrade.java                 # Điểm chi tiết từng học phần tín chỉ (10% CC, 20% GK, 70% CK)
     │   ├── StudentTranscript.java           # Hồ sơ bảng điểm tích lũy cá nhân
     │   ├── PageRequest.java & PageResult.java # Phân trang dữ liệu qua mạng UDP (20/50/100 SV/gói)
     │   ├── SqlConfig.java                   # Cấu hình đa hệ quản trị CSDL
@@ -32,8 +32,8 @@ LapTrinhMang-KetThucMon/
     ├── security/                            # Tầng Bảo mật Đa lớp (Defense-in-Depth Security)
     │   ├── SecurityManager.java             # Dual-Cipher Engine (DES + AES-256-GCM) & Ký số HMAC-SHA256
     │   ├── AESEncryption.java               # Mã hóa xác thực hiện đại AES-256-GCM (12-byte IV, 128-bit Auth Tag)
-    │   ├── DESEncryption.java               # Mã hóa đối xứng DES chuẩn đề bài
-    │   └── PasswordHasher.java              # Băm mật khẩu một chiều SHA-256 + Salt ngẫu nhiên
+    │   ├── DESEncryption.java               # Mã hóa đối xứng DES chuẩn JCE (DES/ECB/PKCS5Padding, 8-byte key)
+    │   └── PasswordHasher.java              # Băm mật khẩu một chiều PBKDF2WithHmacSHA256 + 16-byte Salt ngẫu nhiên
     ├── database/                            # Tầng Truy cập Dữ liệu & Connection Pool (Persistence Layer)
     │   ├── ConnectionPool.java              # Quản lý kết nối HikariCP hiệu năng cao tới Supabase Cloud
     │   ├── DatabaseConfigLoader.java        # Trình nạp cấu hình CSDL tự động kèm cơ chế Fallback H2
