@@ -202,6 +202,10 @@ public class SessionManager {
         }
     }
 
+    public void clearAllSessions() {
+        activeSessions.clear();
+    }
+
     /**
      * Kiểm tra chống Spam / UDP Flood toàn cục cho mọi gói tin đến theo IP hoặc Session.
      * @return null nếu hợp lệ, hoặc chuỗi thông báo lỗi nếu vi phạm ngưỡng Anti-Spam.

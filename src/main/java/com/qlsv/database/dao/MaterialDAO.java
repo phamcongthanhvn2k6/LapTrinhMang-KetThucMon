@@ -67,7 +67,7 @@ public class MaterialDAO {
                 }
             }
         } catch (Exception ignored) {}
-        return DEFAULT_INT1339;
+        return null;
     }
 
     public void saveMaterial(String courseCode, String content, String updatedBy) throws Exception {

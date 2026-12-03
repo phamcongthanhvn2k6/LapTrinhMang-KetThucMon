@@ -118,7 +118,33 @@ public class TranscriptDAO {
                 ps.setString(7, cleanCourse);
                 int rows = ps.executeUpdate();
                 if (rows == 0) {
-                    throw new IllegalArgumentException("Không tìm thấy học phần '" + cleanCourse + "' trong bảng điểm của sinh viên " + cleanId);
+                    try (PreparedStatement psEnsureCourse = conn.prepareStatement(
+                            "SELECT COUNT(*) FROM MonHoc WHERE MaMon = ?")) {
+                        psEnsureCourse.setString(1, cleanCourse);
+                        try (ResultSet rs = psEnsureCourse.executeQuery()) {
+                            if (rs.next() && rs.getInt(1) == 0) {
+                                try (PreparedStatement psMc = conn.prepareStatement(
+                                        "INSERT INTO MonHoc (MaMon, TenMon, SoTinChi) VALUES (?, ?, ?)")) {
+                                    psMc.setString(1, cleanCourse);
+                                    psMc.setString(2, "Học phần " + cleanCourse);
+                                    psMc.setInt(3, 3);
+                                    psMc.executeUpdate();
+                                }
+                            }
+                        }
+                    }
+                    String insertBd = "INSERT INTO BangDiem (MaSV, MaMon, DiemQuaTrinhEncrypted, DiemThiEncrypted, DiemTongKet, DiemChu, DiemHe4) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                    try (PreparedStatement psIn = conn.prepareStatement(insertBd)) {
+                        psIn.setString(1, cleanId);
+                        psIn.setString(2, cleanCourse);
+                        psIn.setString(3, encProc);
+                        psIn.setString(4, encExam);
+                        psIn.setDouble(5, updatedCg.getTotalScore());
+                        psIn.setString(6, updatedCg.getLetterGrade());
+                        psIn.setDouble(7, updatedCg.getGpa4());
+                        psIn.executeUpdate();
+                    }
                 }
             }
         }

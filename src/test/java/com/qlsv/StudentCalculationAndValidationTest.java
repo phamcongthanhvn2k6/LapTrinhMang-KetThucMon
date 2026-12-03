@@ -33,6 +33,17 @@ public class StudentCalculationAndValidationTest {
     }
 
     @Test
+    void twoScoreCourseGradeUses30ProcessWithoutFalseAttendanceBan() {
+        // 5-arg constructor (process = 4.5, exam = 9.0) must compute 0.3 * 4.5 + 0.7 * 9.0 = 7.65 ("B"), NOT ban for CC < 5.0
+        CourseGrade grade = new CourseGrade("INT1339", "Lập trình mạng", 3, 4.5, 9.0);
+        assertEquals(7.65, grade.getTotalScore(), 0.001);
+        assertEquals("B", grade.getLetterGrade());
+        assertEquals(3.0, grade.getGpa4(), 0.001);
+        assertEquals(4.5, grade.getScoreProcess(), 0.001);
+        assertTrue(grade.isPassed());
+    }
+
+    @Test
     void validatorHandlesVietnameseCommaAndRejectsInvalidScores() {
         StudentData raw = new StudentData("  sv099 ", "  trần   thị   lan  ", 8.5, 9.0, 7.5);
         StudentData normalized = InputValidator.validateAndNormalizeStudentData(raw);

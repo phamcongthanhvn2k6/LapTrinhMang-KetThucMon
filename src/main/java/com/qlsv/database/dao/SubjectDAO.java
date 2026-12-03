@@ -45,7 +45,12 @@ public class SubjectDAO {
                             {"INT1340", "Mã Hóa & An Toàn Thông Tin", 3},
                             {"INT1310", "Cơ Sở Dữ Liệu SQL", 3},
                             {"INT1306", "Cấu Trúc Dữ Liệu & Giải Thuật", 3},
-                            {"INT1332", "Kiến Trúc Máy Tính", 3}
+                            {"INT1332", "Kiến Trúc Máy Tính", 3},
+                            {"INT1319", "Hệ điều hành (Operating Systems)", 3},
+                            {"INT1358", "Cơ sở dữ liệu phân tán", 3},
+                            {"INT1408", "Trí tuệ nhân tạo ứng dụng", 3},
+                            {"BAS1224", "Tiếng Anh chuyên ngành CNTT", 2},
+                            {"SKD1102", "Kỹ năng làm việc nhóm & Thuyết trình", 2}
                     };
                     for (Object[] c : courses) {
                         ps.setString(1, (String) c[0]);

@@ -69,6 +69,7 @@ public class UDPServer implements ServerContext {
     private final AuthHandler authHandler = new AuthHandler();
     private final StudentHandler studentHandler = new StudentHandler();
     private final AcademicHandler academicHandler = new AcademicHandler();
+    private final Object dbConnectLock = new Object();
 
     private final Map<String, UDPPacket> responseCache = Collections.synchronizedMap(
             new LinkedHashMap<String, UDPPacket>(100, 0.75f, true) {
@@ -264,13 +265,17 @@ public class UDPServer implements ServerContext {
     private void handleIncomingChunkFrame(UDPPacket frame, int seq, InetAddress clientAddress, int clientPort) throws Exception {
         String transferId = frame.getMessage() != null ? frame.getMessage() : frame.getPacketId();
         int total = Math.max(1, frame.getTotalChunks());
-        int idx = Math.max(0, frame.getChunkIndex());
+        int idx = frame.getChunkIndex();
         String key = clientAddress.getHostAddress() + ":" + transferId;
 
         String[] parts = incomingChunkBuffers.computeIfAbsent(key, k -> new String[total]);
         if (parts.length != total) {
             parts = new String[total];
             incomingChunkBuffers.put(key, parts);
+        }
+        if (idx < 0 || idx >= parts.length) {
+            sendPacket(UDPPacket.createError("Chỉ số mảnh CHUNK_FRAME không hợp lệ: " + idx), seq, clientAddress, clientPort);
+            return;
         }
         parts[idx] = frame.getPayload() != null ? frame.getPayload() : "";
 
@@ -304,7 +309,8 @@ public class UDPServer implements ServerContext {
         String clientIp = clientAddress.getHostAddress();
         log(String.format("Nhận [Seq#%d | %s | HMAC:OK] từ Client %s:%d", seq, packet.getType(), clientIp, clientPort));
 
-        boolean isMutatingRequest = (packet.getType() == PacketType.ADD_STUDENT ||
+        boolean isMutatingRequest = (packet.getType() == PacketType.CONNECT_DB ||
+                packet.getType() == PacketType.ADD_STUDENT ||
                 packet.getType() == PacketType.UPDATE_STUDENT ||
                 packet.getType() == PacketType.DELETE_STUDENT ||
                 packet.getType() == PacketType.UPDATE_COURSE_GRADE ||
@@ -475,31 +481,33 @@ public class UDPServer implements ServerContext {
     }
 
     private UDPPacket handleConnectDb(UDPPacket packet, String clientIp) {
-        try {
-            SessionManager.UserSession session = SessionManager.getInstance().getSession(packet.getToken());
-            // Chặn tuyệt đối nếu tài khoản Sinh viên cố ý đổi cấu hình CSDL; cho phép Bước 2 thiết lập ban đầu (session == null) hoặc Giảng viên/Admin
-            if (session != null && session.getRole() == UserAccount.Role.HOCSINH) {
-                totalSecurityThreatsBlocked.incrementAndGet();
-                DatabaseManager.getInstance().logAudit(session.getUsername(), "RBAC_VIOLATION_DB",
-                        "Chặn Sinh viên thay đổi cấu hình CSDL", clientIp);
-                return UDPPacket.createDbStatus(false, "BẢO VỆ PHÂN QUYỀN SERVER: Tài khoản Sinh viên không được phép thay đổi cấu hình CSDL!");
+        synchronized (dbConnectLock) {
+            try {
+                SessionManager.UserSession session = SessionManager.getInstance().getSession(packet.getToken());
+                // Chặn tuyệt đối nếu tài khoản Sinh viên cố ý đổi cấu hình CSDL; cho phép Bước 2 thiết lập ban đầu (session == null) hoặc Giảng viên/Admin
+                if (session != null && session.getRole() == UserAccount.Role.HOCSINH) {
+                    totalSecurityThreatsBlocked.incrementAndGet();
+                    DatabaseManager.getInstance().logAudit(session.getUsername(), "RBAC_VIOLATION_DB",
+                            "Chặn Sinh viên thay đổi cấu hình CSDL", clientIp);
+                    return UDPPacket.createDbStatus(false, "BẢO VỆ PHÂN QUYỀN SERVER: Tài khoản Sinh viên không được phép thay đổi cấu hình CSDL!");
+                }
+                SqlConfig config = gson.fromJson(packet.getPayload(), SqlConfig.class);
+                if (config == null) {
+                    return UDPPacket.createDbStatus(false, "Thiếu thông tin cấu hình CSDL!");
+                }
+                boolean ok = DatabaseManager.getInstance().connect(config, false);
+                if (ok) {
+                    log("Client kết nối CSDL thành công (" + DatabaseManager.getInstance().getConnectionSummary() + ")");
+                    DatabaseManager.getInstance().logAudit(session != null ? session.getUsername() : "client-setup",
+                            "DB_CONNECTED", "Kết nối CSDL từ Client: " + DatabaseManager.getInstance().getConnectionSummary(), clientIp);
+                    notifyDataUpdated();
+                    return UDPPacket.createDbStatus(true, "Kết nối CSDL " + config.getDbType() + " thành công!");
+                }
+                return UDPPacket.createDbStatus(false, "Không thể kết nối CSDL!");
+            } catch (Exception ex) {
+                log("Lỗi kết nối CSDL: " + ex.getMessage());
+                return UDPPacket.createDbStatus(false, "Lỗi kết nối CSDL: " + ex.getMessage());
             }
-            SqlConfig config = gson.fromJson(packet.getPayload(), SqlConfig.class);
-            if (config == null) {
-                return UDPPacket.createDbStatus(false, "Thiếu thông tin cấu hình CSDL!");
-            }
-            boolean ok = DatabaseManager.getInstance().connect(config, false);
-            if (ok) {
-                log("Client kết nối CSDL thành công (" + DatabaseManager.getInstance().getConnectionSummary() + ")");
-                DatabaseManager.getInstance().logAudit(session != null ? session.getUsername() : "client-setup",
-                        "DB_CONNECTED", "Kết nối CSDL từ Client: " + DatabaseManager.getInstance().getConnectionSummary(), clientIp);
-                notifyDataUpdated();
-                return UDPPacket.createDbStatus(true, "Kết nối CSDL " + config.getDbType() + " thành công!");
-            }
-            return UDPPacket.createDbStatus(false, "Không thể kết nối CSDL!");
-        } catch (Exception ex) {
-            log("Lỗi kết nối CSDL: " + ex.getMessage());
-            return UDPPacket.createDbStatus(false, "Lỗi kết nối CSDL: " + ex.getMessage());
         }
     }
 

@@ -6,6 +6,7 @@ import com.qlsv.model.GradeAppeal;
 import com.qlsv.model.SqlConfig;
 import com.qlsv.model.StudentData;
 import com.qlsv.model.StudentResult;
+import com.qlsv.model.StudentTranscript;
 import com.qlsv.model.UserAccount;
 import com.qlsv.security.DESEncryption;
 import com.qlsv.security.SecurityManager;
@@ -15,6 +16,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -201,6 +205,70 @@ public class UdpProtocolAndSecurityIntegrationTest {
             String wirePayload = highEntropy.toString();
             gvClient.uploadCourseMaterial("INT1340", wirePayload);
             assertEquals(wirePayload, DatabaseManager.getInstance().getCourseMaterial("INT1340"));
+
+            // 3. Unknown course material returns null rather than silently returning INT1339
+            assertNull(DatabaseManager.getInstance().getCourseMaterial("INT9999"));
+        }
+    }
+
+    @Test
+    void multiDialectSqlBuildersProduceValidQueriesForSqlServerAndStandardDialects() {
+        String mssqlStudents = com.qlsv.database.dao.StudentDAO.buildPagedStudentsSql(SqlConfig.DbType.SQL_SERVER);
+        assertTrue(mssqlStudents.contains("OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"));
+        assertFalse(mssqlStudents.contains("LIMIT ?"));
+
+        String mysqlStudents = com.qlsv.database.dao.StudentDAO.buildPagedStudentsSql(SqlConfig.DbType.MYSQL);
+        assertTrue(mysqlStudents.contains("LIMIT ? OFFSET ?"));
+
+        String mssqlAudit = com.qlsv.database.dao.AuditDAO.buildRecentAuditSql(SqlConfig.DbType.SQL_SERVER);
+        assertTrue(mssqlAudit.contains("SELECT TOP (?)"));
+
+        String h2Audit = com.qlsv.database.dao.AuditDAO.buildRecentAuditSql(SqlConfig.DbType.H2_EMBEDDED);
+        assertTrue(h2Audit.contains("LIMIT ?"));
+    }
+
+    @Test
+    void databaseSwitchResetsKeysAndSessionsUnseededCourseUpdatesCleanlyAndInvalidChunkReturnsError() throws Exception {
+        try (UDPClient client = new UDPClient("127.0.0.1", port)) {
+            connectH2AndUnlock(client);
+            UserAccount gv = client.login("giangvien", "ptit123");
+            assertNotNull(gv);
+            String oldToken = client.getSessionToken();
+            assertNotNull(SessionManager.getInstance().getSession(oldToken));
+
+            // Ensure SV001 exists and INT1408 (outside initial 5-course seed) updates cleanly
+            client.sendStudentData(new StudentData("SV001", "Nguyễn Văn An", 8.0, 8.5, 9.0));
+            StudentTranscript transcript = client.updateCourseGrade("SV001", "INT1408", 8.0, 9.0);
+            assertNotNull(transcript);
+            assertTrue(transcript.getGrades().stream().anyMatch(c -> "INT1408".equals(c.getCourseCode())));
+
+            // Lock gradebook on DB #1
+            assertTrue(client.toggleGradeLock(true));
+            assertTrue(SessionManager.getInstance().isGradebookLocked());
+
+            // Switch to DB #2 -> must re-lock DES key, clear old sessions, and sync gradebookLocked state
+            SqlConfig secondDb = new SqlConfig(SqlConfig.DbType.H2_EMBEDDED, "localhost", 0, dbName + "_second", "sa", "");
+            UDPPacket switchResp = client.connectDatabase(secondDb);
+            assertTrue(switchResp.isSuccess(), switchResp.getMessage());
+            assertFalse(DatabaseManager.getInstance().isDesKeyUnlocked());
+            assertNull(SessionManager.getInstance().getSession(oldToken));
+            assertFalse(SessionManager.getInstance().isGradebookLocked());
+
+            // Out-of-bounds CHUNK_FRAME index must return ERROR packet cleanly instead of throwing inside UDPServer
+            try (DatagramSocket rawSocket = new DatagramSocket()) {
+                rawSocket.setSoTimeout(3000);
+                UDPPacket badChunk = UDPPacket.createChunkFrame("bad-xfer", 5, 2, "abc");
+                byte[] bytes = badChunk.toBytes();
+                rawSocket.send(new DatagramPacket(bytes, bytes.length, InetAddress.getByName("127.0.0.1"), port));
+
+                byte[] buf = new byte[8192];
+                DatagramPacket rx = new DatagramPacket(buf, buf.length);
+                rawSocket.receive(rx);
+                UDPPacket err = UDPPacket.fromBytes(rx.getData(), rx.getLength());
+                assertNotNull(err);
+                assertEquals(PacketType.ERROR, err.getType());
+                assertTrue(err.getMessage().contains("CHUNK_FRAME"));
+            }
         }
     }
 }

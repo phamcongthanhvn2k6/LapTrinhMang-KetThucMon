@@ -262,7 +262,8 @@ public class UDPClient implements AutoCloseable {
     public UDPPacket connectDatabase(SqlConfig config) throws Exception {
         String jsonPayload = gson.toJson(config);
         UDPPacket request = UDPPacket.createConnectDb(jsonPayload);
-        UDPPacket resp = sendAndReceiveWithRetry(request, MAX_RETRIES);
+        // Khớp timeout khởi tạo HikariCP (15s) + 3s dự phòng để tránh retry trùng khi kết nối SQL từ xa
+        UDPPacket resp = sendAndReceiveWithRetry(request, 1, 18_000);
         if (resp != null && resp.isSuccess()) {
             this.serverDbConnected = true;
             this.serverDbSummary = config.getDbType() + " (" + config.getHost() + ":" + config.getPort() + "/" + config.getDatabaseName() + ")";
@@ -453,10 +454,14 @@ public class UDPClient implements AutoCloseable {
     }
 
     private synchronized UDPPacket sendAndReceiveWithRetry(UDPPacket request, int maxAttempts) throws Exception {
+        return sendAndReceiveWithRetry(request, maxAttempts, TIMEOUT_MS);
+    }
+
+    private synchronized UDPPacket sendAndReceiveWithRetry(UDPPacket request, int maxAttempts, int timeoutMs) throws Exception {
         if (socket == null || socket.isClosed()) {
             socket = new DatagramSocket();
-            socket.setSoTimeout(TIMEOUT_MS);
         }
+        socket.setSoTimeout(timeoutMs);
 
         request.setSequenceNum(sequenceCounter.getAndIncrement());
         if (sessionToken != null && request.getToken() == null) {
@@ -466,13 +471,21 @@ public class UDPClient implements AutoCloseable {
         InetAddress address = InetAddress.getByName(serverHost);
         byte[] fullBytes = request.toBytes();
 
-        // Nếu gói tin gửi đi > 55KB (vd: IMPORT_EXCEL lớn), phân mảnh ở tầng truyền tải
-        if (fullBytes.length > TRANSPORT_CHUNK_THRESHOLD) {
-            return sendLargeRequestChunked(fullBytes, address, maxAttempts);
-        }
+        try {
+            // Nếu gói tin gửi đi > 55KB (vd: IMPORT_EXCEL lớn), phân mảnh ở tầng truyền tải
+            if (fullBytes.length > TRANSPORT_CHUNK_THRESHOLD) {
+                return sendLargeRequestChunked(fullBytes, address, maxAttempts);
+            }
 
-        DatagramPacket sendPacket = new DatagramPacket(fullBytes, fullBytes.length, address, serverPort);
-        return executeArqLoop(sendPacket, request.getSequenceNum(), address, maxAttempts);
+            DatagramPacket sendPacket = new DatagramPacket(fullBytes, fullBytes.length, address, serverPort);
+            return executeArqLoop(sendPacket, request.getSequenceNum(), address, maxAttempts);
+        } finally {
+            try {
+                if (socket != null && !socket.isClosed()) {
+                    socket.setSoTimeout(TIMEOUT_MS);
+                }
+            } catch (Exception ignored) {}
+        }
     }
 
     private UDPPacket sendLargeRequestChunked(byte[] fullBytes, InetAddress address, int maxAttempts) throws Exception {
@@ -525,8 +538,11 @@ public class UDPClient implements AutoCloseable {
                     if (resp.getType() == PacketType.CHUNK_FRAME) {
                         String tId = resp.getMessage() != null ? resp.getMessage() : "default";
                         int total = Math.max(1, resp.getTotalChunks());
-                        int idx = Math.max(0, resp.getChunkIndex());
+                        int idx = resp.getChunkIndex();
                         String[] arr = chunkAssemblies.computeIfAbsent(tId, k -> new String[total]);
+                        if (idx < 0 || idx >= arr.length) {
+                            continue;
+                        }
                         arr[idx] = resp.getPayload() != null ? resp.getPayload() : "";
                         boolean ready = true;
                         for (String s : arr) {
@@ -538,11 +554,12 @@ public class UDPClient implements AutoCloseable {
                         if (!ready) {
                             continue;
                         }
+                        chunkAssemblies.remove(tId);
                         StringBuilder b64 = new StringBuilder();
                         for (String s : arr) b64.append(s);
                         byte[] innerBytes = Base64.getDecoder().decode(b64.toString());
                         UDPPacket assembled = UDPPacket.fromBytes(innerBytes, innerBytes.length);
-                        if (assembled != null && assembled.verifyIntegrity()) {
+                        if (assembled != null && assembled.verifyIntegrity() && assembled.isReplayValid()) {
                             long elapsedMs = Math.max(1, (System.nanoTime() - startNs) / 1_000_000L);
                             lastRttMs.set(elapsedMs);
                             return assembled;

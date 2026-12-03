@@ -117,6 +117,9 @@ public class DatabaseManager {
      * Kết nối tới CSDL với tùy chọn Auto-Fallback sang H2 Embedded (chỉ dùng cho nút Nạp nhanh Cloud).
      */
     public synchronized boolean connect(SqlConfig config, boolean allowFallbackToH2) throws Exception {
+        lockDesKey();
+        SecurityManager.setCurrentAlgo(SecurityManager.EncryptionAlgo.DES);
+        com.qlsv.server.SessionManager.getInstance().clearAllSessions();
         this.currentConfig = config;
         try {
             ConnectionPool.init(config);
@@ -142,6 +145,7 @@ public class DatabaseManager {
         accountDAO.initDefaultAccounts();
         appealDAO.initDefaultAppealsIfEmpty();
         materialDAO.initDefaultMaterialsIfEmpty();
+        com.qlsv.server.SessionManager.getInstance().setGradebookLocked(getPersistedGradebookLocked(), "system");
         return true;
     }
 
@@ -161,6 +165,7 @@ public class DatabaseManager {
 
         String autoIncId;
         String longTextType = "TEXT";
+        String tsType = "TIMESTAMP";
         switch (dbType) {
             case POSTGRESQL:
                 autoIncId = "SERIAL PRIMARY KEY";
@@ -174,6 +179,7 @@ public class DatabaseManager {
             case SQL_SERVER:
                 autoIncId = "INT IDENTITY(1,1) PRIMARY KEY";
                 longTextType = "NVARCHAR(MAX)";
+                tsType = "DATETIME2";
                 break;
             case H2_EMBEDDED:
             default:
@@ -182,21 +188,21 @@ public class DatabaseManager {
         }
 
         try (Statement stmt = connection.createStatement()) {
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS SinhVien (" +
+            execCreateTableIfAbsent(stmt, dbType, "SinhVien",
                     "MaSV VARCHAR(50) PRIMARY KEY, " +
                     "HoTenEncrypted VARCHAR(500) NOT NULL, " +
                     "DiemToanEncrypted VARCHAR(200) NOT NULL, " +
                     "DiemVanEncrypted VARCHAR(200) NOT NULL, " +
                     "DiemAnhEncrypted VARCHAR(200) NOT NULL, " +
                     "DiemTB DOUBLE PRECISION, " +
-                    "CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+                    "CreatedAt " + tsType + " DEFAULT CURRENT_TIMESTAMP");
 
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS MonHoc (" +
+            execCreateTableIfAbsent(stmt, dbType, "MonHoc",
                     "MaMon VARCHAR(20) PRIMARY KEY, " +
                     "TenMon VARCHAR(150) NOT NULL, " +
-                    "SoTinChi INT DEFAULT 3)");
+                    "SoTinChi INT DEFAULT 3");
 
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS BangDiem (" +
+            execCreateTableIfAbsent(stmt, dbType, "BangDiem",
                     "Id " + autoIncId + ", " +
                     "MaSV VARCHAR(50) NOT NULL, " +
                     "MaMon VARCHAR(20) NOT NULL, " +
@@ -205,43 +211,51 @@ public class DatabaseManager {
                     "DiemThiEncrypted VARCHAR(200) NOT NULL, " +
                     "DiemTongKet DOUBLE PRECISION, " +
                     "DiemChu VARCHAR(5), " +
-                    "DiemHe4 DOUBLE PRECISION)");
+                    "DiemHe4 DOUBLE PRECISION");
 
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS TaiKhoan (" +
+            execCreateTableIfAbsent(stmt, dbType, "TaiKhoan",
                     "TenDangNhap VARCHAR(50) PRIMARY KEY, " +
                     "MatKhauHash VARCHAR(250) NOT NULL, " +
                     "Salt VARCHAR(100) NOT NULL, " +
                     "VaiTro VARCHAR(20) NOT NULL, " +
                     "MaSV VARCHAR(50), " +
                     "HoTen VARCHAR(100), " +
-                    "Email VARCHAR(100))");
+                    "Email VARCHAR(100)");
 
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS LichSuAudit (" +
+            execCreateTableIfAbsent(stmt, dbType, "LichSuAudit",
                     "Id " + autoIncId + ", " +
                     "TenDangNhap VARCHAR(50), " +
                     "HanhDong VARCHAR(50) NOT NULL, " +
                     "ChiTiet VARCHAR(500), " +
                     "DiaChiIP VARCHAR(50), " +
-                    "ThoiGian TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+                    "ThoiGian " + tsType + " DEFAULT CURRENT_TIMESTAMP");
 
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS PhucKhaoDiem (" +
+            execCreateTableIfAbsent(stmt, dbType, "PhucKhaoDiem",
                     "AppealId " + autoIncId + ", " +
                     "MaSV VARCHAR(50) NOT NULL, " +
                     "MaMon VARCHAR(20) NOT NULL, " +
                     "LyDo VARCHAR(500) NOT NULL, " +
                     "TrangThai VARCHAR(50) NOT NULL, " +
                     "GhiChuGV VARCHAR(500), " +
-                    "ThoiGian VARCHAR(50))");
+                    "ThoiGian VARCHAR(50)");
 
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS TaiLieuMonHoc (" +
+            execCreateTableIfAbsent(stmt, dbType, "TaiLieuMonHoc",
                     "MaMon VARCHAR(20) PRIMARY KEY, " +
                     "NoiDung " + longTextType + " NOT NULL, " +
                     "UpdatedBy VARCHAR(50), " +
-                    "UpdatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+                    "UpdatedAt " + tsType + " DEFAULT CURRENT_TIMESTAMP");
 
-            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS CauHinhHeThong (" +
+            execCreateTableIfAbsent(stmt, dbType, "CauHinhHeThong",
                     "ConfigKey VARCHAR(100) PRIMARY KEY, " +
-                    "ConfigValue VARCHAR(500) NOT NULL)");
+                    "ConfigValue VARCHAR(500) NOT NULL");
+        }
+    }
+
+    private void execCreateTableIfAbsent(Statement stmt, SqlConfig.DbType dbType, String tableName, String columnsSql) throws SQLException {
+        if (dbType == SqlConfig.DbType.SQL_SERVER) {
+            stmt.executeUpdate("IF OBJECT_ID('" + tableName + "','U') IS NULL CREATE TABLE " + tableName + " (" + columnsSql + ")");
+        } else {
+            stmt.executeUpdate("CREATE TABLE IF NOT EXISTS " + tableName + " (" + columnsSql + ")");
         }
     }
 

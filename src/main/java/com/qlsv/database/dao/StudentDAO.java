@@ -219,6 +219,15 @@ public class StudentDAO {
         return filtered;
     }
 
+    public static String buildPagedStudentsSql(com.qlsv.model.SqlConfig.DbType dbType) {
+        if (dbType == com.qlsv.model.SqlConfig.DbType.SQL_SERVER) {
+            return "SELECT MaSV, HoTenEncrypted, DiemToanEncrypted, DiemVanEncrypted, DiemAnhEncrypted " +
+                    "FROM SinhVien ORDER BY MaSV ASC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+        }
+        return "SELECT MaSV, HoTenEncrypted, DiemToanEncrypted, DiemVanEncrypted, DiemAnhEncrypted " +
+                "FROM SinhVien ORDER BY MaSV ASC LIMIT ? OFFSET ?";
+    }
+
     public PageResult<StudentResult> getStudentsPaged(int page, int pageSize, String desKey) throws Exception {
         if (page < 1) page = 1;
         if (pageSize <= 0) pageSize = 20;
@@ -235,12 +244,19 @@ public class StudentDAO {
 
         int offset = (page - 1) * pageSize;
         List<StudentResult> list = new ArrayList<>();
-        String sql = "SELECT MaSV, HoTenEncrypted, DiemToanEncrypted, DiemVanEncrypted, DiemAnhEncrypted FROM SinhVien ORDER BY MaSV ASC LIMIT ? OFFSET ?";
+        com.qlsv.model.SqlConfig cfg = ConnectionPool.getCurrentConfig();
+        com.qlsv.model.SqlConfig.DbType dbType = cfg != null ? cfg.getDbType() : com.qlsv.model.SqlConfig.DbType.H2_EMBEDDED;
+        String sql = buildPagedStudentsSql(dbType);
 
         try (Connection conn = ConnectionPool.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, pageSize);
-            stmt.setInt(2, offset);
+            if (dbType == com.qlsv.model.SqlConfig.DbType.SQL_SERVER) {
+                stmt.setInt(1, offset);
+                stmt.setInt(2, pageSize);
+            } else {
+                stmt.setInt(1, pageSize);
+                stmt.setInt(2, offset);
+            }
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapDecryptedRow(rs, desKey));

@@ -45,7 +45,7 @@ public class CourseGrade implements Serializable {
         this.courseCode = courseCode;
         this.courseName = courseName;
         this.credits = credits;
-        this.attendanceScore = midtermScore;
+        this.attendanceScore = -1.0;
         this.midtermScore = midtermScore;
         this.finalScore = finalScore;
         calculateTotal();
