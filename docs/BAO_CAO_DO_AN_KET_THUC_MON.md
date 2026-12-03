@@ -222,7 +222,7 @@ flowchart LR
 | 2 | **Máy trạm PC0 (Sinh viên)** | `192.168.1.15` | `127.0.0.1` | `Động (UDP)` | Tra cứu hồ sơ `SV001` - `SV250`, xem 4 thẻ KPI tín chỉ, nhận thông báo điểm mới. |
 | 3 | **Máy trạm PC1 (Giảng viên)** | `192.168.1.20` | `127.0.0.1` | `Động (UDP)` | Chấm điểm thành phần (`10% CC, 20% GK, 70% CK`), phân trang, nhập/xuất Excel. |
 | 4 | **Máy trạm PC2 (Giáo vụ)** | `192.168.1.25` | `127.0.0.1` | `Động (UDP)` | Khóa/Mở khóa sổ điểm học kỳ, xét học bổng KKHT, thanh tra Audit Log. |
-| 5 | **Cloud DB Supabase (AWS)** | `aws-0-ap-southeast-1.pooler.supabase.com` | Dự phòng H2 | `6543 / TCP` | Lưu trữ 251 bản ghi sinh viên mã hóa, bảng điểm học phần và nhật ký thanh tra. |
+| 5 | **Cloud DB / Local SQL** | Host cấu hình qua Bước 2 (`CONNECT_DB`) | `localhost` (`H2`/`MySQL`) | `0` / `3306` / `1433` / `5432` | Lưu trữ bảng `SinhVien` mã hóa, bảng điểm tín chỉ `BangDiem`, đơn phúc khảo, tài liệu và nhật ký thanh tra. |
 
 ---
 
@@ -270,34 +270,32 @@ flowchart LR
 ### 3.5.1. Toàn cảnh Chế độ Trình diễn Song song 3 Phân hệ (Server – Giảng viên – Sinh viên)
 Hệ thống vận hành mượt mà cả 3 cửa sổ cùng lúc trên một màn hình, thể hiện trực tiếp luồng truyền thông mạng RUDP hai chiều theo thời gian thực:
 
-![Toàn Cảnh Hệ Thống PTIT](../screenshots/08_ptit_full_system_overview.png)
+![Toàn Cảnh Hệ Thống PTIT](../screenshots/12_ptit_full_system_overview.png)
 
 ### 3.5.2. Kết quả trên Trung tâm Máy chủ RUDP & Kiểm tra An toàn Mã hóa CSDL
-- Tại **Tab 1 (`1. Kiểm Tra Mã Hóa CSDL`)**, toàn bộ cột Họ tên và Điểm 3 môn (`Toán Enc`, `Văn Enc`, `Tiếng Anh Enc`) trong bảng `SinhVien` đều được lưu dưới dạng chuỗi mã hóa Base64 (`DES` hoặc `AES-256-GCM`), đảm bảo kẻ tấn công dù đánh cắp được tệp CSDL cũng không thể đọc được điểm số thật:
+- Tại **Tab 1 (`1. Mã Hóa CSDL (DES/AES)`)**, toàn bộ cột Họ tên và Điểm 3 môn (`Toán Enc`, `Văn Enc`, `Anh Enc`) trong bảng `SinhVien` đều được lưu dưới dạng chuỗi mã hóa Base64 (`DES/ECB/PKCS5Padding` hoặc `AES-256-GCM`), đảm bảo nếu chưa nhập đúng khóa giải mã từ giao diện Server thì dữ liệu bị phong tỏa an toàn tại màn hình khóa:
 
-![Trung Tâm Máy Chủ Server](../screenshots/06_server_admin_dashboard.png)
+![Trung Tâm Máy Chủ Server](../screenshots/09_server_crypto_dashboard.png)
 
-- Tại **Tab 3 (`3. Biểu Đồ Thống Kê Học Lực`)**, máy chủ tổng hợp và vẽ biểu đồ tròn `JFreeChart` phân bổ tỷ lệ học lực toàn trường theo thời gian thực:
+- Tại **Tab 3 (`3. Biểu Đồ Học Lực`)**, máy chủ tổng hợp và vẽ biểu đồ kép `JFreeChart` phân bổ tỷ lệ học lực toàn trường theo thời gian thực:
 
-![Biểu Đồ Thống Kê Học Lực](../screenshots/07_server_jfreechart_stats.png)
+![Biểu Đồ Thống Kê Học Lực](../screenshots/11_server_jfreechart_stats.png)
 
 ### 3.5.3. Kết quả trên Phân hệ Cổng Thông tin Sinh viên (`Student Portal`)
-- Sinh viên tra cứu trực tiếp hồ sơ cá nhân với 4 thẻ chỉ số KPI (`TÍN CHỈ: 15/132 TC`, `ĐTB HỆ 10`, `GPA HỆ 4`, `XẾP LOẠI`) và bảng điểm 11 cột chuẩn tín chỉ. Thanh trạng thái dưới cùng hiển thị kết nối trực tuyến **`[KÊNH UDP SERVER-PUSH TRỰC TUYẾN]`** cùng độ trễ mạng **`RTT: 7ms`**:
+- Sinh viên tra cứu trực tiếp hồ sơ cá nhân với 4 thẻ chỉ số KPI tách bạch **Điểm TB (Toán + Văn + Anh)/3** và **CPA Tín chỉ (Hệ 4)** cùng bảng điểm chi tiết. Thanh Footer tối bên dưới hiển thị sự kiện **`[UDP PUSH]`** thời gian thực:
 
-![Cổng Thông Tin Sinh Viên](../screenshots/01_client_student_mode.png)
+![Cổng Thông Tin Sinh Viên](../screenshots/05_client_student_portal.png)
 
-- Khi sinh viên hoặc giảng viên xem chi tiết phiếu báo điểm môn học và sử dụng công cụ **Giả lập lộ trình GPA**, hệ thống hiển thị cửa sổ trực quan:
+- Khi sinh viên hoặc giảng viên xem chi tiết phiếu điểm tín chỉ và sử dụng công cụ **Giả lập điểm `What-If`**, hệ thống hiển thị cửa sổ trực quan:
 
-![Phiếu Báo Điểm Chi Tiết](../screenshots/04_student_transcript_modal.png)
+![Phiếu Báo Điểm & Giả Lập GPA](../screenshots/07_transcript_and_gpa_simulator.png)
 
-![Bộ Giả Lập Điểm GPA](../screenshots/05_gpa_simulator_modal.png)
+### 3.5.4. Kết quả trên Phân hệ Giảng viên & Quản lý Đào tạo (Toán - Văn - Anh)
+- Sau khi hoàn tất Bước 1 (`PING`), Bước 2 (`CONNECT_DB`) và xác thực tài khoản Giảng viên (`giangvien / ptit123`) qua `AuthDialog`, hệ thống mở Form nhập điểm 3 môn Đề tài 12 (có nút Thu gọn Form), bộ lọc học lực, phân trang `10/20/50 SV/Trang`, xử lý phúc khảo 2 chiều và nhập/xuất Excel:
 
-### 3.5.4. Kết quả trên Phân hệ Giảng viên & Quản lý Đào tạo Tín chỉ
-- Sau khi xác thực tài khoản Giảng viên (`giangvien / ptit123`), hệ thống mở khóa Form chấm điểm thành phần (`10% CC, 20% GK, 70% CK`), bộ lọc học lực, phân trang `20/50/100 SV/Trang`, công cụ **Học Bổng & Cảnh Báo** và nhập/xuất Excel:
+![Xác Thực Quyền Giảng Viên](../screenshots/04_auth_dialog.png)
 
-![Xác Thực Quyền Giảng Viên](../screenshots/02_teacher_auth_dialog.png)
-
-![Phân Hệ Giảng Viên](../screenshots/03_client_teacher_mode.png)
+![Phân Hệ Giảng Viên](../screenshots/06_client_teacher_workspace.png)
 
 ---
 

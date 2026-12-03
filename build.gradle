@@ -60,3 +60,10 @@ tasks.register('runClient', JavaExec) {
     mainClass = 'com.qlsv.client.ClientGUI'
     jvmArgs '-Dfile.encoding=UTF-8'
 }
+
+tasks.register('captureScreenshots', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.qlsv.CaptureAllScreenshots'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
