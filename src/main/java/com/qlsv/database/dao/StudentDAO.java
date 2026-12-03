@@ -317,9 +317,15 @@ public class StudentDAO {
                     double math = Double.parseDouble(SecurityManager.decrypt(rec.diemToanEncrypted, desKey));
                     double lit = Double.parseDouble(SecurityManager.decrypt(rec.diemVanEncrypted, desKey));
                     double eng = Double.parseDouble(SecurityManager.decrypt(rec.diemAnhEncrypted, desKey));
+                    rec.diemToanDecrypted = math;
+                    rec.diemVanDecrypted = lit;
+                    rec.diemAnhDecrypted = eng;
                     rec.diemTB = StudentResult.calculateAverageScore(math, lit, eng);
                 } catch (Exception ex) {
                     rec.hoTenDecrypted = "[GIẢI MÃ THẤT BẠI: " + ex.getMessage() + "]";
+                    rec.diemToanDecrypted = -1.0;
+                    rec.diemVanDecrypted = -1.0;
+                    rec.diemAnhDecrypted = -1.0;
                     rec.diemTB = -1.0;
                 }
                 list.add(rec);

@@ -2,6 +2,7 @@ package com.qlsv.server.ui;
 
 import com.qlsv.database.DatabaseManager;
 import com.qlsv.model.StudentData;
+import com.qlsv.model.StudentResult;
 import com.qlsv.security.SecurityManager;
 import com.qlsv.server.UDPServer;
 import com.qlsv.ui.ModernTableHelper;
@@ -12,15 +13,23 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tab 1 trên ServerGUI: Quản lý mở khóa DES/AES, kiểm tra bản mã SQL, xoay vòng khóa & Snapshot HMAC.
+ * Tab 1 trên ServerGUI: Quản lý mở khóa DES/AES, hiển thị dữ liệu đã giải mã & đối chiếu bản mã SQL.
  */
 public class ServerDataInspectionPanel extends JPanel {
+
+    private static final String[] PLAIN_COLS = {
+            "STT", "Mã SV", "Họ và Tên", "Điểm Toán", "Điểm Văn", "Điểm Tiếng Anh", "Điểm TB", "Xếp Loại"
+    };
+    private static final String[] CIPHER_COLS = {
+            "Mã SV", "Họ Tên (Giải Mã)", "Họ Tên (SQL Enc)", "Toán (SQL Enc)", "Văn (SQL Enc)", "Anh (SQL Enc)", "Điểm TB"
+    };
 
     private final Supplier<Frame> ownerSupplier;
     private final Supplier<UDPServer> serverSupplier;
@@ -32,11 +41,13 @@ public class ServerDataInspectionPanel extends JPanel {
     private final JTable tblDataInspection;
     private final JPasswordField txtInlineKey = new JPasswordField("", 16);
     private final JPasswordField txtCardKey = new JPasswordField("", 20);
+    private final JCheckBox chkShowCipher = new JCheckBox("Đối chiếu bản mã SQL (Base64)");
     private final JLabel lblDbStatus = new JLabel("CSDL: Chưa kết nối (Chờ Client hoặc bấm Nạp DB Nhanh)");
     private final JLabel lblCryptoVerifyStatus = new JLabel("● CHƯA NHẬP KHÓA GIẢI MÃ: Dữ liệu đang được bảo vệ.");
     private final CardLayout dataCardLayout = new CardLayout();
     private final JPanel dataCenterContainer = new JPanel(dataCardLayout);
     private JLabel lblLockedKeyDetail;
+    private List<DatabaseManager.EncryptedRecord> currentRecords = Collections.emptyList();
 
     public ServerDataInspectionPanel(Supplier<Frame> ownerSupplier,
                                      Supplier<UDPServer> serverSupplier,
@@ -94,6 +105,11 @@ public class ServerDataInspectionPanel extends JPanel {
         keyRow.add(lblKeyPrompt);
         keyRow.add(txtInlineKey);
         keyRow.add(btnApplyKey);
+        chkShowCipher.setFont(UiTheme.FONT_SMALL_BOLD);
+        chkShowCipher.setOpaque(false);
+        chkShowCipher.setToolTipText("Bật để đối chiếu cột bản mã Base64 lưu trong SQL bên cạnh dữ liệu đã giải mã");
+        chkShowCipher.addActionListener(e -> renderInspectionRecords(currentRecords));
+        keyRow.add(chkShowCipher);
         keyRow.add(lblDbStatus);
 
         lblCryptoVerifyStatus.setFont(UiTheme.FONT_SMALL_BOLD);
@@ -107,14 +123,12 @@ public class ServerDataInspectionPanel extends JPanel {
         topCard.add(keyRow);
         topCard.add(lblCryptoVerifyStatus);
 
-        String[] cols = {"Mã SV", "Họ Tên (Mã Hóa)", "Toán (Enc)", "Văn (Enc)", "Anh (Enc)", "Họ Tên (Giải Mã)", "Điểm TB"};
-        tableModel = new DefaultTableModel(cols, 0) {
+        tableModel = new DefaultTableModel(PLAIN_COLS, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         tblDataInspection = new JTable(tableModel);
         ModernTableHelper.styleTable(tblDataInspection);
-        ModernTableHelper.applyColumnWidths(tblDataInspection, 75, 165, 110, 110, 110, 165, 75);
-        ModernTableHelper.applySemanticRenderers(tblDataInspection, Set.of(0, 6), Set.of(5, 6), Set.of(0, 1, 2, 3, 4), Set.of(6));
+        configureTableColumns(false);
 
         JScrollPane tableScroll = new JScrollPane(tblDataInspection);
         tableScroll.getViewport().setBackground(Color.WHITE);
@@ -178,6 +192,7 @@ public class ServerDataInspectionPanel extends JPanel {
     }
 
     public void showLockedBanner(String detail) {
+        currentRecords = Collections.emptyList();
         tableModel.setRowCount(0);
         dataCardLayout.show(dataCenterContainer, "LOCKED");
         if (lblLockedKeyDetail != null && detail != null) {
@@ -212,21 +227,18 @@ public class ServerDataInspectionPanel extends JPanel {
             @Override protected void done() {
                 try {
                     List<DatabaseManager.EncryptedRecord> list = get();
-                    tableModel.setRowCount(0);
                     int failCount = 0;
                     for (DatabaseManager.EncryptedRecord rec : list) {
                         if (rec.diemTB < 0) failCount++;
-                        tableModel.addRow(new Object[]{
-                                rec.diemTB < 0 ? "[ẨN]" : rec.maSV,
-                                rec.hoTenEncrypted, rec.diemToanEncrypted, rec.diemVanEncrypted, rec.diemAnhEncrypted,
-                                rec.hoTenDecrypted, rec.diemTB < 0 ? "[LỖI]" : String.format("%.2f", rec.diemTB)
-                        });
                     }
                     if (failCount > 0) {
+                        currentRecords = Collections.emptyList();
                         DatabaseManager.getInstance().lockDesKey();
                         showLockedBanner("Phát hiện bản ghi giải mã thất bại. Vui lòng nhập lại đúng khóa!");
                         if (onChartsUpdate != null) onChartsUpdate.accept(null);
                     } else {
+                        currentRecords = list;
+                        renderInspectionRecords(list);
                         dataCardLayout.show(dataCenterContainer, "TABLE");
                         if (onChartsUpdate != null) onChartsUpdate.accept(list);
                     }
@@ -236,6 +248,48 @@ public class ServerDataInspectionPanel extends JPanel {
                 }
             }
         }.execute();
+    }
+
+    private void configureTableColumns(boolean showCipher) {
+        if (showCipher) {
+            tableModel.setColumnIdentifiers(CIPHER_COLS);
+            ModernTableHelper.applyColumnWidths(tblDataInspection, 75, 165, 165, 110, 110, 110, 75);
+            ModernTableHelper.applySemanticRenderers(tblDataInspection, Set.of(0, 6), Set.of(1, 6), Set.of(0, 2, 3, 4, 5), Set.of(6));
+        } else {
+            tableModel.setColumnIdentifiers(PLAIN_COLS);
+            ModernTableHelper.applyColumnWidths(tblDataInspection, 50, 85, 210, 90, 90, 110, 85, 115);
+            ModernTableHelper.applySemanticRenderers(tblDataInspection, Set.of(0, 1, 3, 4, 5, 6, 7), Set.of(2, 6), Set.of(1), Set.of(7));
+        }
+    }
+
+    private void renderInspectionRecords(List<DatabaseManager.EncryptedRecord> list) {
+        boolean showCipher = chkShowCipher.isSelected();
+        configureTableColumns(showCipher);
+        tableModel.setRowCount(0);
+        if (list == null) return;
+        int stt = 1;
+        for (DatabaseManager.EncryptedRecord rec : list) {
+            if (showCipher) {
+                tableModel.addRow(new Object[]{
+                        rec.diemTB < 0 ? "[ẨN]" : rec.maSV,
+                        rec.hoTenDecrypted,
+                        rec.hoTenEncrypted, rec.diemToanEncrypted, rec.diemVanEncrypted, rec.diemAnhEncrypted,
+                        rec.diemTB < 0 ? "[LỖI]" : String.format("%.2f", rec.diemTB)
+                });
+            } else {
+                String rank = rec.diemTB >= 0 ? StudentResult.calculateRank(rec.diemTB) : "[LỖI]";
+                tableModel.addRow(new Object[]{
+                        stt++,
+                        rec.diemTB < 0 ? "[ẨN]" : rec.maSV,
+                        rec.hoTenDecrypted,
+                        rec.diemToanDecrypted >= 0 ? String.format("%.2f", rec.diemToanDecrypted) : "--",
+                        rec.diemVanDecrypted >= 0 ? String.format("%.2f", rec.diemVanDecrypted) : "--",
+                        rec.diemAnhDecrypted >= 0 ? String.format("%.2f", rec.diemAnhDecrypted) : "--",
+                        rec.diemTB < 0 ? "[LỖI]" : String.format("%.2f", rec.diemTB),
+                        rank
+                });
+            }
+        }
     }
 
     private void applyKey(String keyInput) {
@@ -269,17 +323,12 @@ public class ServerDataInspectionPanel extends JPanel {
             @Override protected void done() {
                 try {
                     List<DatabaseManager.EncryptedRecord> list = get();
-                    tableModel.setRowCount(0);
-                    for (DatabaseManager.EncryptedRecord rec : list) {
-                        tableModel.addRow(new Object[]{
-                                rec.maSV, rec.hoTenEncrypted, rec.diemToanEncrypted, rec.diemVanEncrypted,
-                                rec.diemAnhEncrypted, rec.hoTenDecrypted, String.format("%.2f", rec.diemTB)
-                        });
-                    }
+                    currentRecords = list;
+                    renderInspectionRecords(list);
                     dataCardLayout.show(dataCenterContainer, "TABLE");
                     if (onChartsUpdate != null) onChartsUpdate.accept(list);
                     String okMsg = list.isEmpty()
-                            ? "Đã mở khóa (" + SecurityManager.getCurrentAlgo().name() + ") — CSDL hiện trống, sẵn sàng nhận dữ liệu."
+                            ? "Đã mở khóa (" + SecurityManager.getCurrentAlgo().name() + ") — CSDL hiện trống. Bấm [Nạp 10 SV Mẫu] hoặc gửi điểm từ Client!"
                             : "Đã xác thực khóa & giải mã thành công " + list.size() + " sinh viên.";
                     lblCryptoVerifyStatus.setForeground(UiTheme.SUCCESS);
                     lblCryptoVerifyStatus.setText("● " + okMsg);

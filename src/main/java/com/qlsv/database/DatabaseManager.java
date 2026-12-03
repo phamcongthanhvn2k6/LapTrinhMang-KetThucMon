@@ -457,6 +457,9 @@ public class DatabaseManager {
         public String diemVanEncrypted;
         public String diemAnhEncrypted;
         public String hoTenDecrypted;
+        public double diemToanDecrypted = -1.0;
+        public double diemVanDecrypted = -1.0;
+        public double diemAnhDecrypted = -1.0;
         public double diemTB;
     }
 
