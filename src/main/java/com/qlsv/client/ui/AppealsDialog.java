@@ -2,32 +2,36 @@ package com.qlsv.client.ui;
 
 import com.qlsv.client.UDPClient;
 import com.qlsv.model.GradeAppeal;
+import com.qlsv.ui.ModernTableHelper;
+import com.qlsv.ui.UiTheme;
+import com.qlsv.ui.WrapLayout;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Hộp thoại xử lý Đơn Phúc Khảo 2 Chiều (Giảng viên / Admin duyệt hoặc từ chối; lưu SQL bền vững).
  */
 public class AppealsDialog extends JDialog {
 
-    private static final Color PTIT_RED = new Color(200, 16, 46);
-
     private final UDPClient client;
     private final Runnable onResolved;
     private DefaultTableModel model;
     private JTable table;
-    private JTextField txtNewProc = new JTextField("8.0", 5);
-    private JTextField txtNewExam = new JTextField("8.5", 5);
-    private JTextField txtNote = new JTextField("Đã rà soát lại bài thi và cập nhật điểm.", 24);
+    private final JTextField txtNewProc = new JTextField("8.0", 5);
+    private final JTextField txtNewExam = new JTextField("8.5", 5);
+    private final JTextField txtNote = new JTextField("Đã rà soát lại bài thi và cập nhật điểm.", 24);
+    private final JLabel lblSelectedInfo = new JLabel("Chọn 1 đơn phúc khảo trong bảng để xử lý...");
 
     public AppealsDialog(Frame owner, UDPClient client, Runnable onResolved) {
-        super(owner, "XỬ LÝ ĐƠN PHÚC KHẢO ĐIỂM HỌC PHẦN (LƯU BỀN VỮNG SQL)", true);
+        super(owner, "XỬ LÝ ĐƠN PHÚC KHẢO ĐIỂM HỌC PHẦN (SQL)", true);
         this.client = client;
         this.onResolved = onResolved;
-        setSize(880, 500);
+        setSize(920, 520);
         setLocationRelativeTo(owner);
         initUI();
         loadAppeals();
@@ -35,16 +39,44 @@ public class AppealsDialog extends JDialog {
 
     private void initUI() {
         setLayout(new BorderLayout(10, 10));
+        ((JPanel) getContentPane()).setBackground(UiTheme.BG_CANVAS);
+        ((JPanel) getContentPane()).setBorder(new EmptyBorder(10, 10, 10, 10));
+
         String[] cols = {"ID", "Mã SV", "Mã HP", "Lý do phúc khảo", "Trạng thái", "Ghi chú GV", "Thời gian"};
         model = new DefaultTableModel(cols, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         table = new JTable(model);
-        table.setRowHeight(28);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        ModernTableHelper.styleTable(table);
+        ModernTableHelper.applyColumnWidths(table, 45, 75, 80, 230, 95, 220, 130);
+        ModernTableHelper.applySemanticRenderers(table, Set.of(0, 1, 2, 4), Set.of(), Set.of(0, 2, 6), Set.of(4));
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
+                int r = table.getSelectedRow();
+                lblSelectedInfo.setText(String.format("Đơn #%s — SV %s (%s) [%s]",
+                        model.getValueAt(r, 0), model.getValueAt(r, 1), model.getValueAt(r, 2), model.getValueAt(r, 4)));
+            }
+        });
 
-        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
-        actionPanel.setBorder(BorderFactory.createTitledBorder("Phê duyệt đơn phúc khảo đang chọn"));
+        JScrollPane sp = new JScrollPane(table);
+        sp.getViewport().setBackground(Color.WHITE);
+        sp.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER_SUBTLE, 1, true));
+        add(sp, BorderLayout.CENTER);
+
+        JPanel actionCard = UiTheme.createCardPanel(8, 12);
+        actionCard.setLayout(new BorderLayout(6, 6));
+        actionCard.setBorder(UiTheme.createTitledCardBorder("Phê duyệt đơn phúc khảo đang chọn", UiTheme.PTIT_RED));
+
+        lblSelectedInfo.setFont(UiTheme.FONT_SMALL_BOLD);
+        lblSelectedInfo.setForeground(UiTheme.INFO);
+        actionCard.add(lblSelectedInfo, BorderLayout.NORTH);
+
+        JPanel actionPanel = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
+        actionPanel.setOpaque(false);
+        UiTheme.styleField(txtNewProc, "0–10");
+        UiTheme.styleField(txtNewExam, "0–10");
+        UiTheme.styleField(txtNote, "Ghi chú phản hồi cho sinh viên");
+
         actionPanel.add(new JLabel("QT mới:"));
         actionPanel.add(txtNewProc);
         actionPanel.add(new JLabel("Thi mới:"));
@@ -52,21 +84,15 @@ public class AppealsDialog extends JDialog {
         actionPanel.add(new JLabel("Ghi chú:"));
         actionPanel.add(txtNote);
 
-        JButton btnApprove = new JButton("DUYỆT & NÂNG ĐIỂM");
-        btnApprove.setBackground(new Color(25, 135, 84));
-        btnApprove.setForeground(Color.WHITE);
-        btnApprove.setFocusPainted(false);
+        JButton btnApprove = UiTheme.successButton("DUYỆT & NÂNG ĐIỂM");
         btnApprove.addActionListener(e -> resolve(true));
-
-        JButton btnReject = new JButton("TỪ CHỐI ĐƠN");
-        btnReject.setBackground(PTIT_RED);
-        btnReject.setForeground(Color.WHITE);
-        btnReject.setFocusPainted(false);
+        JButton btnReject = UiTheme.dangerButton("TỪ CHỐI ĐƠN");
         btnReject.addActionListener(e -> resolve(false));
-
         actionPanel.add(btnApprove);
         actionPanel.add(btnReject);
-        add(actionPanel, BorderLayout.SOUTH);
+
+        actionCard.add(actionPanel, BorderLayout.CENTER);
+        add(actionCard, BorderLayout.SOUTH);
     }
 
     private void loadAppeals() {

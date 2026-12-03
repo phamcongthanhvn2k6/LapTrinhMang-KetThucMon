@@ -46,6 +46,25 @@ public class GuiSmokeTest {
                 List<JTextField> step2Fields = collectTextFields(step2);
                 assertTrue(step2Fields.stream().anyMatch(f -> "txtDbPort".equals(f.getName())),
                         "Step 2 must display SQL Port input field");
+
+                // Verify initial H2_EMBEDDED default and dynamic ItemListener switching
+                assertEquals(com.qlsv.model.SqlConfig.DbType.H2_EMBEDDED, step2.getDbTypeCombo().getSelectedItem());
+                assertEquals("0", step2.getDbPortField().getText());
+                assertEquals("sa", step2.getDbUserField().getText());
+
+                step2.getDbTypeCombo().setSelectedItem(com.qlsv.model.SqlConfig.DbType.MYSQL);
+                assertEquals("3306", step2.getDbPortField().getText());
+                assertEquals("root", step2.getDbUserField().getText());
+                assertEquals("student_db", step2.getDbNameField().getText());
+
+                step2.getDbTypeCombo().setSelectedItem(com.qlsv.model.SqlConfig.DbType.SQL_SERVER);
+                assertEquals("1433", step2.getDbPortField().getText());
+                assertEquals("sa", step2.getDbUserField().getText());
+
+                // Verify StepIndicatorBar & WrapLayout are wired in redesigned ClientGUI and ServerGUI
+                assertNotNull(clientRef[0].getStepIndicatorBar());
+                clientRef[0].showStepCard(ClientGUI.CARD_DB_CONFIG);
+                assertTrue(step2.isVisible(), "Step 2 should become visible when switching wizard step");
             });
         } finally {
             SwingUtilities.invokeAndWait(() -> {

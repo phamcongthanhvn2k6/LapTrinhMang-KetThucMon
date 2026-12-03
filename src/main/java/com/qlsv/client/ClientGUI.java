@@ -1,6 +1,5 @@
 package com.qlsv.client;
 
-import com.formdev.flatlaf.FlatLightLaf;
 import com.qlsv.AppLauncher;
 import com.qlsv.client.ui.AuthDialog;
 import com.qlsv.client.ui.ConnectServerPanel;
@@ -9,20 +8,21 @@ import com.qlsv.client.ui.StudentPortalPanel;
 import com.qlsv.client.ui.SystemAdminPanel;
 import com.qlsv.client.ui.TeacherWorkspacePanel;
 import com.qlsv.model.UserAccount;
+import com.qlsv.ui.StepIndicatorBar;
+import com.qlsv.ui.UiTheme;
+import com.qlsv.ui.WrapLayout;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 /**
- * =================================================================================================
- * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
  * ClientGUI 3 bước chuẩn Đề tài 12 (CardLayout):
- * - Bước 1: ConnectServerPanel (Nhập IP/Host + Port UDP, sai yêu cầu nhập lại).
- * - Bước 2: DbConfigPanel (Nhập SQL Type, Host, Port SQL, Database, Username, Password).
+ * - Bước 1: ConnectServerPanel (Nhập IP/Host + Port UDP).
+ * - Bước 2: DbConfigPanel (Nhập cấu hình SQL).
  * - Bước 3: Workspace 3 Tab (Cổng Sinh Viên / Quản Lý Đào Tạo 3 môn T-V-A / Cài Đặt Hệ Thống).
- * =================================================================================================
  */
 public class ClientGUI extends JFrame {
 
@@ -33,15 +33,17 @@ public class ClientGUI extends JFrame {
     public static final String CARD_CONNECT = "CARD_CONNECT";
     public static final String CARD_DB_CONFIG = "CARD_DB_CONFIG";
     public static final String CARD_WORKSPACE = "CARD_WORKSPACE";
-    public static final Color PTIT_RED = new Color(200, 16, 46);
+    public static final Color PTIT_RED = UiTheme.PTIT_RED;
 
     private UDPClient client;
     private UserRole currentRole = UserRole.STUDENT;
     private UserAccount currentUserAccount;
+    private int preferredWorkspaceTab = -1;
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardContainer = new JPanel(cardLayout);
 
+    private StepIndicatorBar stepIndicatorBar;
     private ConnectServerPanel connectServerPanel;
     private DbConfigPanel dbConfigPanel;
     private StudentPortalPanel studentPortalPanel;
@@ -57,14 +59,12 @@ public class ClientGUI extends JFrame {
     private JButton btnLogout;
 
     public ClientGUI() {
+        UiTheme.setupLookAndFeel();
         setTitle("PTIT - HỆ THỐNG QUẢN LÝ SINH VIÊN RUDP (ĐỀ TÀI 12)");
-        setSize(1220, 780);
+        setSize(1240, 800);
+        setMinimumSize(new Dimension(760, 520));
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-
-        try {
-            FlatLightLaf.setup();
-        } catch (Exception ignored) {}
 
         initUI();
 
@@ -79,7 +79,12 @@ public class ClientGUI extends JFrame {
     private void initUI() {
         setLayout(new BorderLayout());
         setJMenuBar(createMenuBar());
-        add(createHeaderBar(), BorderLayout.NORTH);
+
+        JPanel northStack = new JPanel(new BorderLayout());
+        northStack.add(createHeaderBar(), BorderLayout.NORTH);
+        stepIndicatorBar = new StepIndicatorBar();
+        northStack.add(stepIndicatorBar, BorderLayout.SOUTH);
+        add(northStack, BorderLayout.NORTH);
 
         connectServerPanel = new ConnectServerPanel(this::onStep1Connected);
         dbConfigPanel = new DbConfigPanel(
@@ -88,15 +93,16 @@ public class ClientGUI extends JFrame {
                 this::onStep2DbReady
         );
 
-        studentPortalPanel = new StudentPortalPanel(() -> client, () -> this);
+        studentPortalPanel = new StudentPortalPanel(() -> client, () -> this, this::openAuthAndRegistrationDialog);
         teacherWorkspacePanel = new TeacherWorkspacePanel(
                 () -> client,
                 () -> this,
-                msg -> setPushBanner("[KẾT QUẢ TỪ SERVER] " + msg, new Color(180, 255, 200)),
+                msg -> setPushBanner("● [KẾT QUẢ TỪ SERVER] " + msg, new Color(148, 226, 178)),
                 () -> {
                     String sv = studentPortalPanel.getCurrentSearchStudentId();
                     if (!sv.isEmpty()) studentPortalPanel.loadStudentPortal(sv);
-                }
+                },
+                this::openAuthAndRegistrationDialog
         );
         systemAdminPanel = new SystemAdminPanel(
                 () -> client,
@@ -108,7 +114,8 @@ public class ClientGUI extends JFrame {
         );
 
         mainTabbedPane = new JTabbedPane();
-        mainTabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        mainTabbedPane.setFont(UiTheme.FONT_BODY_BOLD);
+        mainTabbedPane.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
         mainTabbedPane.addTab("1. Cổng Thông Tin Sinh Viên", studentPortalPanel);
         mainTabbedPane.addTab("2. Quản Lý Đào Tạo (Toán - Văn - Anh)", teacherWorkspacePanel);
         mainTabbedPane.addTab("3. Cài Đặt & Quản Trị Hệ Thống", systemAdminPanel);
@@ -118,43 +125,47 @@ public class ClientGUI extends JFrame {
         cardContainer.add(mainTabbedPane, CARD_WORKSPACE);
         add(cardContainer, BorderLayout.CENTER);
 
+        // Footer push ticker bar
+        JPanel footerBar = new JPanel(new BorderLayout());
+        footerBar.setBackground(UiTheme.BG_FOOTER_DARK);
+        footerBar.setBorder(new EmptyBorder(6, 14, 6, 14));
+        lblPushBanner = new JLabel("● Bước 1: Nhập Địa chỉ & Cổng UDP Server để kết nối.");
+        lblPushBanner.setFont(UiTheme.FONT_SMALL);
+        lblPushBanner.setForeground(new Color(255, 225, 145));
+        footerBar.add(lblPushBanner, BorderLayout.CENTER);
+        add(footerBar, BorderLayout.SOUTH);
+
         showStepCard(CARD_CONNECT);
     }
 
     private JPanel createHeaderBar() {
-        JPanel header = new JPanel(new BorderLayout(10, 4));
+        JPanel header = new JPanel(new BorderLayout(12, 6));
         header.setBackground(PTIT_RED);
-        header.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
+        header.setBorder(new EmptyBorder(10, 14, 10, 14));
 
-        JPanel left = new JPanel(new BorderLayout());
+        JPanel left = new JPanel(new GridLayout(2, 1, 0, 2));
         left.setOpaque(false);
-        JLabel title = new JLabel("PTIT - QUẢN LÝ SINH VIÊN UDP/RUDP & MÃ HÓA DES");
+        JLabel title = new JLabel("PTIT — QUẢN LÝ SINH VIÊN UDP/RUDP");
         title.setFont(new Font("Segoe UI", Font.BOLD, 16));
         title.setForeground(Color.WHITE);
-        lblPushBanner = new JLabel("● Bước 1: Nhập Địa chỉ & Cổng UDP Server để kết nối.");
-        lblPushBanner.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblPushBanner.setForeground(new Color(255, 235, 180));
-        left.add(title, BorderLayout.NORTH);
-        left.add(lblPushBanner, BorderLayout.SOUTH);
+        JLabel sub = new JLabel("Đề tài 12 (Toán · Văn · Anh / 3 + DES) & Học vụ PTIT");
+        sub.setFont(UiTheme.FONT_SMALL);
+        sub.setForeground(new Color(255, 226, 230));
+        left.add(title);
+        left.add(sub);
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        JPanel right = new JPanel(new WrapLayout(FlowLayout.RIGHT, 6, 2));
         right.setOpaque(false);
 
-        lblServerBadge = makeBadge("Server: Chưa kết nối", new Color(80, 20, 30));
-        lblDbBadge = makeBadge("CSDL: Chưa kết nối", new Color(80, 20, 30));
-        lblAuthBadge = makeBadge("Chưa đăng nhập", new Color(80, 20, 30));
+        lblServerBadge = UiTheme.createPillBadge("Server: Chưa kết nối", new Color(90, 18, 30), Color.WHITE);
+        lblDbBadge = UiTheme.createPillBadge("CSDL: Chưa kết nối", new Color(90, 18, 30), Color.WHITE);
+        lblAuthBadge = UiTheme.createPillBadge("Chưa đăng nhập", new Color(90, 18, 30), Color.WHITE);
 
-        btnAuthAction = new JButton("Đăng Nhập / Đăng Ký");
-        btnAuthAction.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnAuthAction.setBackground(Color.WHITE);
-        btnAuthAction.setForeground(PTIT_RED);
-        btnAuthAction.setFocusPainted(false);
+        btnAuthAction = UiTheme.filledButton("Đăng Nhập", Color.WHITE, PTIT_RED);
         btnAuthAction.addActionListener(e -> openAuthAndRegistrationDialog(0));
 
-        btnLogout = new JButton("Đăng Xuất");
-        btnLogout.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnLogout = UiTheme.outlineButton("Đăng Xuất");
         btnLogout.setVisible(false);
-        btnLogout.setFocusPainted(false);
         btnLogout.addActionListener(e -> performLogout());
 
         right.add(lblServerBadge);
@@ -163,19 +174,9 @@ public class ClientGUI extends JFrame {
         right.add(btnAuthAction);
         right.add(btnLogout);
 
-        header.add(left, BorderLayout.CENTER);
-        header.add(right, BorderLayout.EAST);
+        header.add(left, BorderLayout.WEST);
+        header.add(right, BorderLayout.CENTER);
         return header;
-    }
-
-    private JLabel makeBadge(String text, Color bg) {
-        JLabel l = new JLabel(" " + text + " ");
-        l.setOpaque(true);
-        l.setBackground(bg);
-        l.setForeground(Color.WHITE);
-        l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        l.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        return l;
     }
 
     private JMenuBar createMenuBar() {
@@ -195,7 +196,20 @@ public class ClientGUI extends JFrame {
             showStepCard(CARD_DB_CONFIG);
         });
         JMenuItem miS3 = new JMenuItem("Bước 3: Màn hình Làm việc Chính");
-        miS3.addActionListener(e -> showStepCard(CARD_WORKSPACE));
+        miS3.addActionListener(e -> {
+            if (client == null) {
+                JOptionPane.showMessageDialog(this, "Vui lòng hoàn tất Bước 1 (Kết nối Server) trước!");
+                showStepCard(CARD_CONNECT);
+                return;
+            }
+            if (!client.isServerDbConnected()) {
+                JOptionPane.showMessageDialog(this, "Vui lòng hoàn tất Bước 2 (Kết nối CSDL SQL) trước!");
+                dbConfigPanel.refreshServerDbHint();
+                showStepCard(CARD_DB_CONFIG);
+                return;
+            }
+            showStepCard(CARD_WORKSPACE);
+        });
         mStep.add(miS1);
         mStep.add(miS2);
         mStep.add(miS3);
@@ -236,14 +250,12 @@ public class ClientGUI extends JFrame {
 
         lblServerBadge.setText(String.format("Server: %s:%d (%dms)",
                 client.getServerHost(), client.getServerPort(), client.getLastRttMs()));
-        lblServerBadge.setBackground(new Color(20, 125, 70));
+        lblServerBadge.setBackground(UiTheme.SUCCESS);
 
         if (client.isServerDbConnected()) {
-            lblDbBadge.setText("CSDL: " + client.getServerDbSummary());
-            lblDbBadge.setBackground(new Color(20, 125, 70));
+            setDbBadgeText(client.getServerDbSummary(), UiTheme.SUCCESS);
         } else {
-            lblDbBadge.setText("CSDL: Chưa kết nối");
-            lblDbBadge.setBackground(new Color(180, 110, 0));
+            setDbBadgeText("Chưa kết nối", UiTheme.WARNING);
         }
 
         setPushBanner("● Bước 2: Server đã sẵn sàng. Nhập thông số SQL để gửi lên Server kết nối CSDL.", Color.WHITE);
@@ -252,19 +264,33 @@ public class ClientGUI extends JFrame {
     }
 
     private void onStep2DbReady(String dbSummary) {
-        lblDbBadge.setText("CSDL: " + (dbSummary != null ? dbSummary : "Đã kết nối"));
-        lblDbBadge.setBackground(new Color(20, 125, 70));
+        setDbBadgeText(dbSummary != null ? dbSummary : "Đã kết nối", UiTheme.SUCCESS);
         systemAdminPanel.updateConnectionInfo();
         showStepCard(CARD_WORKSPACE);
-        setPushBanner("● Bước 3: CSDL đã kết nối thành công! Đăng nhập (Admin/GV/SV) để thao tác.", Color.WHITE);
+        if (preferredWorkspaceTab >= 0 && preferredWorkspaceTab < mainTabbedPane.getTabCount()) {
+            mainTabbedPane.setSelectedIndex(preferredWorkspaceTab);
+        }
+        setPushBanner("● Bước 3: CSDL đã kết nối! Hãy Đăng nhập hoặc Đăng ký tài khoản để tra cứu / nhập điểm.",
+                new Color(148, 226, 178));
         updateRoleUI();
+        if (currentUserAccount == null && isShowing()) {
+            SwingUtilities.invokeLater(() -> openAuthAndRegistrationDialog(0));
+        }
+    }
+
+    private void setDbBadgeText(String summary, Color bg) {
+        String full = summary != null ? summary : "Chưa kết nối";
+        String shortText = full.length() > 24 ? full.substring(0, 21) + "..." : full;
+        lblDbBadge.setText("CSDL: " + shortText);
+        lblDbBadge.setToolTipText(full);
+        lblDbBadge.setBackground(bg);
     }
 
     private void handlePushEvent(String message) {
         setPushBanner("● [UDP PUSH] " + message, new Color(255, 225, 130));
         if (message != null && message.contains("[SERVER_STOPPED]")) {
             lblServerBadge.setText("Server: Mất kết nối");
-            lblServerBadge.setBackground(new Color(140, 20, 30));
+            lblServerBadge.setBackground(UiTheme.DANGER);
             return;
         }
         teacherWorkspacePanel.loadStudentsPage();
@@ -286,6 +312,11 @@ public class ClientGUI extends JFrame {
 
     public void showStepCard(String cardName) {
         cardLayout.show(cardContainer, cardName);
+        if (stepIndicatorBar != null) {
+            if (CARD_CONNECT.equals(cardName)) stepIndicatorBar.setCurrentStep(1);
+            else if (CARD_DB_CONFIG.equals(cardName)) stepIndicatorBar.setCurrentStep(2);
+            else stepIndicatorBar.setCurrentStep(3);
+        }
         if (CARD_WORKSPACE.equals(cardName)) {
             systemAdminPanel.updateConnectionInfo();
         }
@@ -318,20 +349,21 @@ public class ClientGUI extends JFrame {
         this.currentUserAccount = null;
         this.currentRole = UserRole.STUDENT;
         updateRoleUI();
-        studentPortalPanel.clearToUnauthenticatedState("[CHƯA ĐĂNG NHẬP]");
+        studentPortalPanel.clearToUnauthenticatedState("Chưa đăng nhập");
         teacherWorkspacePanel.loadStudentsPage();
     }
 
     private void updateRoleUI() {
+        teacherWorkspacePanel.setAuthenticatedUser(currentUserAccount);
         if (currentUserAccount == null) {
             lblAuthBadge.setText("Chưa đăng nhập");
-            lblAuthBadge.setBackground(new Color(80, 20, 30));
+            lblAuthBadge.setBackground(new Color(90, 18, 30));
             btnAuthAction.setVisible(true);
             btnLogout.setVisible(false);
-            studentPortalPanel.clearToUnauthenticatedState("[VUI LÒNG ĐĂNG NHẬP ĐỂ TRA CỨU]");
+            studentPortalPanel.clearToUnauthenticatedState("Chưa đăng nhập");
         } else {
             lblAuthBadge.setText(currentUserAccount.getUsername() + " (" + currentUserAccount.getRole() + ")");
-            lblAuthBadge.setBackground(new Color(20, 125, 70));
+            lblAuthBadge.setBackground(UiTheme.SUCCESS);
             btnAuthAction.setVisible(false);
             btnLogout.setVisible(true);
             studentPortalPanel.applyRoleLock(currentUserAccount);
@@ -344,31 +376,26 @@ public class ClientGUI extends JFrame {
 
     public void switchDemoRole(UserRole role, String defaultId) {
         this.currentRole = role;
+        this.preferredWorkspaceTab = (role == UserRole.STUDENT) ? 0 : 1;
+        setTitle(role == UserRole.STUDENT
+                ? "PTIT - QUẢN LÝ SINH VIÊN RUDP [CỔNG SINH VIÊN]"
+                : "PTIT - QUẢN LÝ SINH VIÊN RUDP [PHÂN HỆ GIẢNG VIÊN]");
+        connectServerPanel.setHostAndPort("127.0.0.1", 9876);
         if (client != null) {
             client.logout();
         }
         this.currentUserAccount = null;
         updateRoleUI();
         if (mainTabbedPane != null) {
-            mainTabbedPane.setSelectedIndex(role == UserRole.STUDENT ? 0 : 1);
+            mainTabbedPane.setSelectedIndex(preferredWorkspaceTab);
         }
     }
 
-    public JTabbedPane getMainTabbedPane() {
-        return mainTabbedPane;
-    }
-
-    public ConnectServerPanel getConnectServerPanel() {
-        return connectServerPanel;
-    }
-
-    public DbConfigPanel getDbConfigPanel() {
-        return dbConfigPanel;
-    }
-
-    public UDPClient getUdpClient() {
-        return client;
-    }
+    public JTabbedPane getMainTabbedPane() { return mainTabbedPane; }
+    public ConnectServerPanel getConnectServerPanel() { return connectServerPanel; }
+    public DbConfigPanel getDbConfigPanel() { return dbConfigPanel; }
+    public UDPClient getUdpClient() { return client; }
+    public StepIndicatorBar getStepIndicatorBar() { return stepIndicatorBar; }
 
     private void closeClientCleanly() {
         if (client != null) {
@@ -378,9 +405,7 @@ public class ClientGUI extends JFrame {
     }
 
     public static void main(String[] args) {
-        try {
-            FlatLightLaf.setup();
-        } catch (Exception ignored) {}
+        UiTheme.setupLookAndFeel();
         SwingUtilities.invokeLater(() -> new ClientGUI().setVisible(true));
     }
 }

@@ -2,31 +2,30 @@ package com.qlsv.client.ui;
 
 import com.qlsv.model.StudentResult;
 import com.qlsv.model.StudentTranscript;
+import com.qlsv.ui.UiTheme;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
 
 /**
- * Công cụ giả lập điểm mục tiêu "What-If" cho cả:
- * 1. Ba môn Đề tài 12 (Toán, Văn, Tiếng Anh -> Điểm TB = (T+V+A)/3).
- * 2. Điểm tổng kết học phần tín chỉ PTIT (10% CC + 20% GK + 70% CK) và CPA tích lũy.
+ * Công cụ giả lập điểm mục tiêu "What-If" cho Đề tài 12 (Toán-Văn-Anh) & Tín chỉ (10/20/70).
  */
 public class GpaSimulatorDialog extends JDialog {
 
-    private static final Color PTIT_RED = new Color(200, 16, 46);
-
     public GpaSimulatorDialog(Frame owner, StudentResult result, StudentTranscript transcript) {
         super(owner, "CÔNG CỤ GIẢ LẬP ĐIỂM MỤC TIÊU (WHAT-IF SIMULATOR)", true);
-        setSize(580, 440);
+        setSize(600, 450);
         setLocationRelativeTo(owner);
         initUI(result, transcript);
     }
 
     private void initUI(StudentResult result, StudentTranscript transcript) {
+        ((JPanel) getContentPane()).setBackground(UiTheme.BG_CANVAS);
         JTabbedPane tabs = new JTabbedPane();
-        tabs.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        tabs.setFont(UiTheme.FONT_SMALL_BOLD);
         tabs.addTab("1. Giả lập ĐTB (Toán - Văn - Anh)", create3SubjectSim(result));
         tabs.addTab("2. Giả lập Học phần Tín chỉ (10/20/70)", createCreditSim(transcript));
         add(tabs);
@@ -35,7 +34,7 @@ public class GpaSimulatorDialog extends JDialog {
     private JPanel create3SubjectSim(StudentResult r) {
         JPanel p = new JPanel(new GridBagLayout());
         p.setBackground(Color.WHITE);
-        p.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        p.setBorder(new EmptyBorder(20, 26, 20, 26));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(8, 8, 8, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -43,9 +42,16 @@ public class GpaSimulatorDialog extends JDialog {
         JTextField txtMath = new JTextField(r != null ? String.valueOf(r.getScoreMath()) : "8.0", 10);
         JTextField txtLit = new JTextField(r != null ? String.valueOf(r.getScoreLiterature()) : "7.5", 10);
         JTextField txtEng = new JTextField(r != null ? String.valueOf(r.getScoreEnglish()) : "8.5", 10);
+        UiTheme.styleField(txtMath, "0–10");
+        UiTheme.styleField(txtLit, "0–10");
+        UiTheme.styleField(txtEng, "0–10");
+
+        JPanel resultBox = UiTheme.createCardPanel(12, 16);
+        resultBox.setBackground(UiTheme.PTIT_SOFT_RED);
         JLabel lblResult = new JLabel("ĐTB = 8.00 | Xếp loại: Giỏi");
         lblResult.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        lblResult.setForeground(PTIT_RED);
+        lblResult.setForeground(UiTheme.PTIT_RED);
+        resultBox.add(lblResult);
 
         Runnable calc = () -> {
             try {
@@ -53,21 +59,16 @@ public class GpaSimulatorDialog extends JDialog {
                 double l = Double.parseDouble(txtLit.getText().trim().replace(',', '.'));
                 double e = Double.parseDouble(txtEng.getText().trim().replace(',', '.'));
                 double avg = StudentResult.calculateAverageScore(m, l, e);
-                lblResult.setText(String.format("ĐTB (T+V+A)/3 = %.2f | Xếp loại: %s",
+                lblResult.setForeground(UiTheme.PTIT_RED);
+                lblResult.setText(String.format("ĐTB (T+V+A)/3 = %.2f  •  Xếp loại: %s",
                         avg, StudentResult.calculateRank(avg)));
             } catch (Exception ex) {
+                lblResult.setForeground(UiTheme.DANGER);
                 lblResult.setText("Vui lòng nhập số hợp lệ (0.0 – 10.0)");
             }
         };
 
-        DocumentListener dl = new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { calc.run(); }
-            @Override public void removeUpdate(DocumentEvent e) { calc.run(); }
-            @Override public void changedUpdate(DocumentEvent e) { calc.run(); }
-        };
-        txtMath.getDocument().addDocumentListener(dl);
-        txtLit.getDocument().addDocumentListener(dl);
-        txtEng.getDocument().addDocumentListener(dl);
+        attachDocListener(calc, txtMath, txtLit, txtEng);
 
         int row = 0;
         addRow(p, gbc, row++, "Điểm Toán:", txtMath);
@@ -75,7 +76,7 @@ public class GpaSimulatorDialog extends JDialog {
         addRow(p, gbc, row++, "Điểm Tiếng Anh:", txtEng);
 
         gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
-        p.add(lblResult, gbc);
+        p.add(resultBox, gbc);
         calc.run();
         return p;
     }
@@ -83,7 +84,7 @@ public class GpaSimulatorDialog extends JDialog {
     private JPanel createCreditSim(StudentTranscript t) {
         JPanel p = new JPanel(new GridBagLayout());
         p.setBackground(Color.WHITE);
-        p.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        p.setBorder(new EmptyBorder(18, 24, 18, 24));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(7, 8, 7, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -95,10 +96,17 @@ public class GpaSimulatorDialog extends JDialog {
         JTextField txtGk = new JTextField("8.0", 8);
         JTextField txtCk = new JTextField("8.0", 8);
         JTextField txtTc = new JTextField("3", 8);
+        UiTheme.styleField(txtCc, "0–10");
+        UiTheme.styleField(txtGk, "0–10");
+        UiTheme.styleField(txtCk, "0–10");
+        UiTheme.styleField(txtTc, "1–6");
 
+        JPanel resultBox = UiTheme.createCardPanel(12, 16);
+        resultBox.setBackground(UiTheme.SUCCESS_BG);
         JLabel lblSummary = new JLabel();
-        lblSummary.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblSummary.setForeground(new Color(0, 110, 70));
+        lblSummary.setFont(UiTheme.FONT_BODY_BOLD);
+        lblSummary.setForeground(UiTheme.SUCCESS);
+        resultBox.add(lblSummary);
 
         Runnable calc = () -> {
             try {
@@ -113,6 +121,7 @@ public class GpaSimulatorDialog extends JDialog {
                 double projectedCpa = (curCredits + tc) > 0
                         ? Math.round(((curGpa4 * curCredits + gpa4 * tc) / (curCredits + tc)) * 100.0) / 100.0
                         : gpa4;
+                lblSummary.setForeground(blocked ? UiTheme.DANGER : UiTheme.SUCCESS);
                 lblSummary.setText(String.format("<html>Điểm HP: <b>%.2f</b> (Hệ 4: <b>%.1f</b>)%s<br/>CPA dự kiến: <b>%.2f</b></html>",
                         score10, gpa4, blocked ? " <font color='red'>[Cấm thi / Điểm liệt -> F]</font>" : "", projectedCpa));
             } catch (Exception ex) {
@@ -120,15 +129,7 @@ public class GpaSimulatorDialog extends JDialog {
             }
         };
 
-        DocumentListener dl = new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { calc.run(); }
-            @Override public void removeUpdate(DocumentEvent e) { calc.run(); }
-            @Override public void changedUpdate(DocumentEvent e) { calc.run(); }
-        };
-        txtCc.getDocument().addDocumentListener(dl);
-        txtGk.getDocument().addDocumentListener(dl);
-        txtCk.getDocument().addDocumentListener(dl);
-        txtTc.getDocument().addDocumentListener(dl);
+        attachDocListener(calc, txtCc, txtGk, txtCk, txtTc);
 
         int row = 0;
         addRow(p, gbc, row++, "Chuyên cần (10%):", txtCc);
@@ -137,9 +138,18 @@ public class GpaSimulatorDialog extends JDialog {
         addRow(p, gbc, row++, "Số tín chỉ môn này:", txtTc);
 
         gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
-        p.add(lblSummary, gbc);
+        p.add(resultBox, gbc);
         calc.run();
         return p;
+    }
+
+    private void attachDocListener(Runnable calc, JTextField... fields) {
+        DocumentListener dl = new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { calc.run(); }
+            @Override public void removeUpdate(DocumentEvent e) { calc.run(); }
+            @Override public void changedUpdate(DocumentEvent e) { calc.run(); }
+        };
+        for (JTextField f : fields) f.getDocument().addDocumentListener(dl);
     }
 
     private double toGpa4(double s) {
@@ -157,7 +167,10 @@ public class GpaSimulatorDialog extends JDialog {
     private void addRow(JPanel p, GridBagConstraints gbc, int row, String label, JTextField field) {
         gbc.gridwidth = 1;
         gbc.gridy = row; gbc.gridx = 0; gbc.weightx = 0.0;
-        p.add(new JLabel(label), gbc);
+        JLabel l = new JLabel(label);
+        l.setFont(UiTheme.FONT_BODY_BOLD);
+        l.setMinimumSize(l.getPreferredSize());
+        p.add(l, gbc);
         gbc.gridx = 1; gbc.weightx = 1.0;
         p.add(field, gbc);
     }

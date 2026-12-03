@@ -1,19 +1,22 @@
 package com.qlsv.client.ui;
 
 import com.qlsv.client.UDPClient;
+import com.qlsv.ui.ModernTableHelper;
+import com.qlsv.ui.UiTheme;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Hộp thoại Đăng ký Tín chỉ Học kỳ (kiểm tra hạn mức 10–14/22 tín chỉ tại Server).
  */
 public class CreditRegistrationDialog extends JDialog {
 
-    private static final Color PTIT_RED = new Color(200, 16, 46);
     private static final Object[][] COURSES = {
             {Boolean.TRUE, "INT1339", "Lập trình mạng (Network Programming)", 3},
             {Boolean.TRUE, "INT1434", "An toàn bảo mật hệ thống thông tin", 3},
@@ -28,20 +31,35 @@ public class CreditRegistrationDialog extends JDialog {
     private final String studentId;
     private final Runnable onRegistered;
     private DefaultTableModel model;
-    private JLabel lblSummary = new JLabel();
+    private final JLabel lblSummary = new JLabel();
 
     public CreditRegistrationDialog(Frame owner, UDPClient client, String studentId, Runnable onRegistered) {
-        super(owner, "ĐĂNG KÝ TÍN CHỈ HỌC KỲ - " + studentId, true);
+        super(owner, "ĐĂNG KÝ TÍN CHỈ HỌC KỲ — " + studentId, true);
         this.client = client;
         this.studentId = studentId;
         this.onRegistered = onRegistered;
-        setSize(680, 420);
+        setSize(720, 460);
         setLocationRelativeTo(owner);
         initUI();
     }
 
     private void initUI() {
         setLayout(new BorderLayout(10, 10));
+        ((JPanel) getContentPane()).setBackground(UiTheme.BG_CANVAS);
+        ((JPanel) getContentPane()).setBorder(new EmptyBorder(10, 10, 10, 10));
+
+        JPanel head = UiTheme.createCardPanel(10, 14);
+        head.setLayout(new GridLayout(2, 1, 2, 2));
+        JLabel t = new JLabel("CHỌN HỌC PHẦN ĐĂNG KÝ HỌC KỲ MỚI (" + studentId + ")");
+        t.setFont(UiTheme.FONT_SUBTITLE);
+        t.setForeground(UiTheme.PTIT_RED);
+        JLabel s = new JLabel("Quy chế tín chỉ: Tối thiểu 10 TC, tối đa 22 TC (sinh viên đang cảnh báo học vụ tối đa 14 TC).");
+        s.setFont(UiTheme.FONT_SMALL);
+        s.setForeground(UiTheme.TEXT_MUTED);
+        head.add(t);
+        head.add(s);
+        add(head, BorderLayout.NORTH);
+
         String[] cols = {"Chọn", "Mã HP", "Tên Học Phần", "Số Tín Chỉ"};
         model = new DefaultTableModel(cols, 0) {
             @Override public Class<?> getColumnClass(int col) {
@@ -57,22 +75,23 @@ public class CreditRegistrationDialog extends JDialog {
         model.addTableModelListener(e -> updateTotalLabel());
 
         JTable table = new JTable(model);
-        table.setRowHeight(28);
-        table.getColumnModel().getColumn(0).setMaxWidth(60);
+        ModernTableHelper.styleTable(table);
+        ModernTableHelper.applySemanticRenderers(table, Set.of(1, 3), Set.of(3), Set.of(1), Set.of());
+        table.getColumnModel().getColumn(0).setMaxWidth(65);
         table.getColumnModel().getColumn(1).setMaxWidth(100);
-        table.getColumnModel().getColumn(3).setMaxWidth(90);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        table.getColumnModel().getColumn(3).setMaxWidth(95);
 
-        JPanel bottom = new JPanel(new BorderLayout(10, 8));
-        bottom.setBorder(BorderFactory.createEmptyBorder(8, 12, 10, 12));
-        lblSummary.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        JScrollPane sp = new JScrollPane(table);
+        sp.getViewport().setBackground(Color.WHITE);
+        sp.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER_SUBTLE, 1, true));
+        add(sp, BorderLayout.CENTER);
+
+        JPanel bottom = UiTheme.createCardPanel(10, 14);
+        bottom.setLayout(new BorderLayout(10, 8));
+        lblSummary.setFont(UiTheme.FONT_BODY_BOLD);
         bottom.add(lblSummary, BorderLayout.CENTER);
 
-        JButton btnSubmit = new JButton("XÁC NHẬN ĐĂNG KÝ TÍN CHỈ");
-        btnSubmit.setBackground(PTIT_RED);
-        btnSubmit.setForeground(Color.WHITE);
-        btnSubmit.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnSubmit.setFocusPainted(false);
+        JButton btnSubmit = UiTheme.primaryButton("XÁC NHẬN ĐĂNG KÝ TÍN CHỈ");
         btnSubmit.addActionListener(e -> submit());
         bottom.add(btnSubmit, BorderLayout.EAST);
 
@@ -94,8 +113,14 @@ public class CreditRegistrationDialog extends JDialog {
     private void updateTotalLabel() {
         List<String> codes = new ArrayList<>();
         int sum = calculateCredits(codes);
-        lblSummary.setText("Tổng tín chỉ đã chọn: " + sum + " TC (" + codes.size() + " học phần). "
-                + "(Hạn mức tối đa: 22 TC; cảnh báo học vụ tối đa 14 TC)");
+        lblSummary.setText("Tổng tín chỉ đã chọn: " + sum + " TC (" + codes.size() + " học phần)");
+        if (sum < 10 || sum > 22) {
+            lblSummary.setForeground(UiTheme.DANGER);
+        } else if (sum > 14) {
+            lblSummary.setForeground(UiTheme.WARNING);
+        } else {
+            lblSummary.setForeground(UiTheme.SUCCESS);
+        }
     }
 
     private void submit() {

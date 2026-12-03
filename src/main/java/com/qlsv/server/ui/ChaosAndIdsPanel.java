@@ -7,19 +7,20 @@ import com.qlsv.network.UDPPacket;
 import com.qlsv.security.SecurityManager;
 import com.qlsv.server.SessionManager;
 import com.qlsv.server.UDPServer;
+import com.qlsv.ui.ModernTableHelper;
+import com.qlsv.ui.UiTheme;
+import com.qlsv.ui.WrapLayout;
 
 import javax.swing.*;
-import javax.swing.border.TitledBorder;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.Set;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -27,12 +28,9 @@ import java.util.function.Supplier;
 
 /**
  * Tab 2 trên ServerGUI: Thanh tra Audit Trail, Network Chaos Simulator,
- * Khóa sổ điểm, 4 kịch bản kiểm thử IDS và Đo kiểm chịu tải RUDP.
+ * Khóa sổ điểm, 4 kịch bản kiểm thử IDS và Đo kiểm chịu tải RUDP (tự co giãn bằng WrapLayout).
  */
 public class ChaosAndIdsPanel extends JPanel {
-
-    private static final Color PTIT_RED = new Color(200, 16, 46);
-    private static final Color PTIT_DARK_RED = new Color(140, 10, 30);
 
     private final Supplier<UDPServer> serverSupplier;
     private final Consumer<String> logger;
@@ -47,229 +45,200 @@ public class ChaosAndIdsPanel extends JPanel {
         this.logger = logger;
         this.onStateChanged = onStateChanged;
 
-        setLayout(new BorderLayout(10, 10));
-        setBackground(Color.WHITE);
-        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        setLayout(new BorderLayout(8, 8));
+        setBackground(UiTheme.BG_CANVAS);
+        setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        JPanel topBox = new JPanel(new GridLayout(3, 1, 4, 4));
-        topBox.setBackground(new Color(248, 249, 252));
-        topBox.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(PTIT_RED, 1),
-                " PHÒNG THÍ NGHIỆM MẠNG RUDP 2.0 (CHAOS SIMULATOR), KIỂM THỬ XÂM NHẬP (IDS) & QUẢN TRỊ HỌC VỤ ",
-                TitledBorder.LEFT, TitledBorder.TOP,
-                new Font("Segoe UI", Font.BOLD, 12), PTIT_RED
-        ));
+        JPanel topBox = UiTheme.createCardPanel(8, 10);
+        topBox.setLayout(new GridBagLayout());
+        topBox.setBorder(UiTheme.createTitledCardBorder(
+                "PHÒNG THÍ NGHIỆM MẠNG RUDP 2.0 (CHAOS), KIỂM THỬ XÂM NHẬP (IDS) & QUẢN TRỊ", UiTheme.PTIT_RED));
 
-        JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        JPanel row1 = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 3));
         row1.setOpaque(false);
 
         JComboBox<String> cbDropRate = new JComboBox<>(new String[]{
-                "0% Rớt Gói (Mạng Lý Tưởng)",
-                "20% Rớt Gói (Test ARQ Retransmit)",
-                "40% Rớt Gói (Mạng Nghẽn Cao)",
-                "60% Rớt Gói (Kiểm Thử Chịu Lỗi Cực Hạn)"
+                "0% Rớt Gói (Lý Tưởng)", "20% Rớt Gói (ARQ)", "40% Rớt Gói (Nghẽn)", "60% Rớt Gói (Cực Hạn)"
         });
-        cbDropRate.setFont(new Font("Segoe UI", Font.BOLD, 12));
         cbDropRate.addActionListener(e -> {
             int idx = cbDropRate.getSelectedIndex();
             int rate = idx == 1 ? 20 : (idx == 2 ? 40 : (idx == 3 ? 60 : 0));
             UDPServer s = serverSupplier.get();
             if (s != null) s.setSimulatedDropRatePercent(rate);
-            DatabaseManager.getInstance().logAudit("admin", "CHAOS_DROP_CONFIG",
-                    "Cấu hình giả lập tỷ lệ rớt gói mạng RUDP = " + rate + "%", "127.0.0.1");
-            updateTelemetry();
-            refreshAuditLogs();
+            runAuditAndRefresh("CHAOS_DROP_CONFIG", "Cấu hình giả lập rớt gói RUDP = " + rate + "%");
         });
 
-        JComboBox<String> cbLatency = new JComboBox<>(new String[]{
-                "0 ms (Độ trễ LAN)",
-                "120 ms (Độ trễ WAN / 4G)",
-                "300 ms (Mạng Nghẽn Cao)"
-        });
-        cbLatency.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        JComboBox<String> cbLatency = new JComboBox<>(new String[]{"0 ms (LAN)", "120 ms (WAN/4G)", "300 ms (Nghẽn)"});
         cbLatency.addActionListener(e -> {
             int idx = cbLatency.getSelectedIndex();
             int lat = idx == 1 ? 120 : (idx == 2 ? 300 : 0);
             UDPServer s = serverSupplier.get();
             if (s != null) s.setSimulatedLatencyMs(lat);
-            DatabaseManager.getInstance().logAudit("admin", "CHAOS_LATENCY_CONFIG",
-                    "Cấu hình giả lập độ trễ mạng RUDP = " + lat + " ms", "127.0.0.1");
-            updateTelemetry();
-            refreshAuditLogs();
+            runAuditAndRefresh("CHAOS_LATENCY_CONFIG", "Cấu hình độ trễ mạng RUDP = " + lat + " ms");
         });
 
         JComboBox<SecurityManager.EncryptionAlgo> cbCipher = new JComboBox<>(SecurityManager.EncryptionAlgo.values());
         cbCipher.setSelectedItem(SecurityManager.getCurrentAlgo());
-        cbCipher.setFont(new Font("Segoe UI", Font.BOLD, 12));
         cbCipher.addActionListener(e -> {
             SecurityManager.EncryptionAlgo selected = (SecurityManager.EncryptionAlgo) cbCipher.getSelectedItem();
+            if (selected == null || selected == SecurityManager.getCurrentAlgo()) return;
+            if (DatabaseManager.getInstance().isConnected() && DatabaseManager.getInstance().isDesKeyUnlocked()) {
+                JOptionPane.showMessageDialog(ChaosAndIdsPanel.this,
+                        "CSDL đang mở khóa! Để chuyển đổi chuẩn mã hóa an toàn mà không làm lệch dữ liệu,\n"
+                        + "vui lòng dùng nút [Xoay Khóa (DES <-> AES-256)] ở Tab 1.",
+                        "Khuyến Nghị Xoay Khóa An Toàn", JOptionPane.INFORMATION_MESSAGE);
+                cbCipher.setSelectedItem(SecurityManager.getCurrentAlgo());
+                return;
+            }
             SecurityManager.setCurrentAlgo(selected);
-            DatabaseManager.getInstance().logAudit("admin", "SWITCH_CIPHER_ALGO",
-                    "Chuyển thuật toán mã hóa CSDL sang: " + selected.getDisplayName(), "127.0.0.1");
+            DatabaseManager.getInstance().lockDesKey();
             logger.accept("[BẢO MẬT CSDL] Đã chuyển thuật toán mã hóa sang: " + selected.getDisplayName());
             onStateChanged.run();
-            refreshAuditLogs();
+            runAuditAndRefresh("SWITCH_CIPHER_ALGO", "Chuyển thuật toán mã hóa CSDL sang: " + selected.getDisplayName());
         });
 
-        row1.add(new JLabel("Giả lập mất gói UDP:"));
+        row1.add(new JLabel("Mất gói:"));
         row1.add(cbDropRate);
         row1.add(new JLabel("Độ trễ:"));
         row1.add(cbLatency);
-        row1.add(new JLabel("Mã hóa CSDL:"));
+        row1.add(new JLabel("Mã hóa:"));
         row1.add(cbCipher);
 
-        JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        JPanel row2 = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
         row2.setOpaque(false);
+        row2.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        btnLockGradebook = new JButton("Khóa Sổ Điểm Học Kỳ (Đang Mở)");
-        btnLockGradebook.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnLockGradebook.setBackground(new Color(40, 167, 69));
-        btnLockGradebook.setForeground(Color.WHITE);
-        btnLockGradebook.setFocusPainted(false);
+        btnLockGradebook = UiTheme.successButton("Khóa Sổ Điểm (Đang Mở)");
         btnLockGradebook.addActionListener(e -> toggleGradebookLock());
-
-        JButton btnBroadcast = new JButton("Phát Thông Báo Toàn Trường (UDP Push)");
-        btnBroadcast.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnBroadcast.setBackground(new Color(0, 123, 255));
-        btnBroadcast.setForeground(Color.WHITE);
-        btnBroadcast.setFocusPainted(false);
+        JButton btnBroadcast = UiTheme.infoButton("Phát Thông Báo Push");
         btnBroadcast.addActionListener(e -> handleBroadcast());
-
-        JButton btnRefreshAudit = new JButton("Tải Lại Nhật Ký Thanh Tra");
-        btnRefreshAudit.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        JButton btnRefreshAudit = UiTheme.outlineButton("Tải Lại Audit Log");
         btnRefreshAudit.addActionListener(e -> refreshAuditLogs());
+        JButton btnStress = UiTheme.secondaryButton("Đo Chịu Tải (50 Gói)");
+        btnStress.addActionListener(e -> runRudpStressBenchmark());
 
-        JButton btnStressBenchmark = new JButton("Đo Kiểm Chịu Tải RUDP (50 Gói)");
-        btnStressBenchmark.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnStressBenchmark.setBackground(new Color(111, 66, 193));
-        btnStressBenchmark.setForeground(Color.WHITE);
-        btnStressBenchmark.setFocusPainted(false);
-        btnStressBenchmark.addActionListener(e -> runRudpStressBenchmark());
-
-        lblChaosTelemetry = new JLabel("● Gói nhận: 0 | Rớt: 0 | IDS chặn: 0 | Push: 0");
-        lblChaosTelemetry.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblChaosTelemetry.setForeground(new Color(30, 90, 160));
+        lblChaosTelemetry = UiTheme.createPillBadge("Gói: 0 | Rớt: 0 | IDS: 0 | Push: 0", UiTheme.INFO_BG, UiTheme.INFO);
 
         row2.add(btnLockGradebook);
         row2.add(btnBroadcast);
         row2.add(btnRefreshAudit);
-        row2.add(btnStressBenchmark);
-        row2.add(Box.createHorizontalStrut(6));
+        row2.add(btnStress);
         row2.add(lblChaosTelemetry);
 
-        JPanel row3 = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        JPanel row3 = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 4));
         row3.setOpaque(false);
-
+        row3.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel lblIdsTitle = new JLabel("Kiểm thử IDS:");
-        lblIdsTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblIdsTitle.setForeground(PTIT_DARK_RED);
-
-        JButton btnAttackMitm = makeIdsButton("1. Tấn Công MITM (HMAC Tamper)", new Color(220, 53, 69));
-        btnAttackMitm.addActionListener(e -> simulateMitmTamperingAttack());
-
-        JButton btnAttackReplay = makeIdsButton("2. Phát Lại Gói Cũ (Replay Attack)", new Color(230, 126, 34));
-        btnAttackReplay.addActionListener(e -> simulateReplayAttack());
-
-        JButton btnAttackBruteForce = makeIdsButton("3. Dò Mật Khẩu (Brute-Force 5 Lần)", new Color(108, 117, 125));
-        btnAttackBruteForce.addActionListener(e -> simulateBruteForceAttack());
-
-        JButton btnAttackSpamFlood = makeIdsButton("4. Tấn Công Spam / DoS Flood (20 Lệnh)", new Color(111, 66, 193));
-        btnAttackSpamFlood.addActionListener(e -> simulateSpamFloodAttack());
-
+        lblIdsTitle.setFont(UiTheme.FONT_SMALL_BOLD);
+        lblIdsTitle.setForeground(UiTheme.PTIT_RED);
         row3.add(lblIdsTitle);
-        row3.add(btnAttackMitm);
-        row3.add(btnAttackReplay);
-        row3.add(btnAttackBruteForce);
-        row3.add(btnAttackSpamFlood);
 
-        topBox.add(row1);
-        topBox.add(row2);
-        topBox.add(row3);
+        JButton btnMitm = UiTheme.dangerButton("1. MITM (HMAC Tamper)");
+        btnMitm.addActionListener(e -> simulateMitmTamperingAttack());
+        JButton btnReplay = UiTheme.outlineButton("2. Replay Attack");
+        btnReplay.addActionListener(e -> simulateReplayAttack());
+        JButton btnBrute = UiTheme.outlineButton("3. Brute-Force (5 Lần)");
+        btnBrute.addActionListener(e -> simulateBruteForceAttack());
+        JButton btnFlood = UiTheme.outlineButton("4. Spam / DoS Flood (20 Lệnh)");
+        btnFlood.addActionListener(e -> simulateSpamFloodAttack());
+
+        row3.add(btnMitm);
+        row3.add(btnReplay);
+        row3.add(btnBrute);
+        row3.add(btnFlood);
+
+        GridBagConstraints tgbc = new GridBagConstraints();
+        tgbc.gridx = 0;
+        tgbc.weightx = 1.0;
+        tgbc.fill = GridBagConstraints.HORIZONTAL;
+        tgbc.gridy = 0; topBox.add(row1, tgbc);
+        tgbc.gridy = 1; topBox.add(row2, tgbc);
+        tgbc.gridy = 2; topBox.add(row3, tgbc);
         add(topBox, BorderLayout.NORTH);
 
         String[] auditCols = {"ID", "Tài Khoản", "Loại Thao Tác", "Chi Tiết Thanh Tra", "Địa Chỉ IP", "Thời Gian Ghi Nhận"};
         auditTableModel = new DefaultTableModel(auditCols, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
+            @Override public boolean isCellEditable(int row, int col) { return false; }
         };
         JTable tblAudit = new JTable(auditTableModel);
-        tblAudit.setRowHeight(26);
-        tblAudit.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        tblAudit.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
-        tblAudit.getColumnModel().getColumn(0).setPreferredWidth(50);
-        tblAudit.getColumnModel().getColumn(1).setPreferredWidth(95);
-        tblAudit.getColumnModel().getColumn(2).setPreferredWidth(130);
-        tblAudit.getColumnModel().getColumn(3).setPreferredWidth(460);
-        tblAudit.getColumnModel().getColumn(4).setPreferredWidth(100);
-        tblAudit.getColumnModel().getColumn(5).setPreferredWidth(155);
+        ModernTableHelper.styleTable(tblAudit);
+        ModernTableHelper.applyColumnWidths(tblAudit, 50, 90, 145, 390, 100, 155);
+        ModernTableHelper.applySemanticRenderers(tblAudit, Set.of(0, 4), Set.of(1), Set.of(0, 4, 5), Set.of(2));
 
-        add(new JScrollPane(tblAudit), BorderLayout.CENTER);
+        JScrollPane sp = new JScrollPane(tblAudit);
+        sp.getViewport().setBackground(Color.WHITE);
+        sp.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER_SUBTLE, 1, true));
+        add(sp, BorderLayout.CENTER);
     }
 
-    private JButton makeIdsButton(String text, Color bg) {
-        JButton b = new JButton(text);
-        b.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        b.setBackground(bg);
-        b.setForeground(Color.WHITE);
-        b.setFocusPainted(false);
-        return b;
+    private void runAuditAndRefresh(String action, String details) {
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() {
+                DatabaseManager.getInstance().logAudit("admin", action, details, "127.0.0.1");
+                return null;
+            }
+            @Override protected void done() {
+                updateTelemetry();
+                refreshAuditLogs();
+            }
+        }.execute();
     }
 
     private void toggleGradebookLock() {
         boolean newLock = !SessionManager.getInstance().isGradebookLocked();
-        SessionManager.getInstance().setGradebookLocked(newLock, "Phòng Giáo Vụ PTIT");
-        DatabaseManager.getInstance().setPersistedGradebookLocked(newLock);
-        if (newLock) {
-            btnLockGradebook.setText("Mở Khóa Sổ Điểm (Đang Khóa)");
-            btnLockGradebook.setBackground(PTIT_RED);
-        } else {
-            btnLockGradebook.setText("Khóa Sổ Điểm Học Kỳ (Đang Mở)");
-            btnLockGradebook.setBackground(new Color(40, 167, 69));
-        }
-        String msg = newLock
-                ? "ĐÃ KHÓA SỔ ĐIỂM HỌC KỲ (Chặn Giảng viên sửa/xóa điểm)"
-                : "ĐÃ MỞ KHÓA SỔ ĐIỂM HỌC KỲ (Cho phép Giảng viên chấm điểm)";
-        DatabaseManager.getInstance().logAudit("admin", newLock ? "LOCK_GRADEBOOK" : "UNLOCK_GRADEBOOK", msg, "127.0.0.1");
-        logger.accept("[GIÁO VỤ] " + msg);
-        UDPServer s = serverSupplier.get();
-        if (s != null) s.broadcastPushEvent("GRADE_LOCK", msg, String.valueOf(newLock));
-        refreshAuditLogs();
+        btnLockGradebook.setEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() {
+                SessionManager.getInstance().setGradebookLocked(newLock, "Phòng Giáo Vụ PTIT");
+                DatabaseManager.getInstance().setPersistedGradebookLocked(newLock);
+                String msg = newLock ? "ĐÃ KHÓA SỔ ĐIỂM HỌC KỲ" : "ĐÃ MỞ KHÓA SỔ ĐIỂM HỌC KỲ";
+                DatabaseManager.getInstance().logAudit("admin", newLock ? "LOCK_GRADEBOOK" : "UNLOCK_GRADEBOOK", msg, "127.0.0.1");
+                UDPServer s = serverSupplier.get();
+                if (s != null) s.broadcastPushEvent("GRADE_LOCK", msg, String.valueOf(newLock));
+                return null;
+            }
+            @Override protected void done() {
+                btnLockGradebook.setEnabled(true);
+                btnLockGradebook.setText(newLock ? "Mở Khóa Sổ Điểm (Đang Khóa)" : "Khóa Sổ Điểm (Đang Mở)");
+                btnLockGradebook.setBackground(newLock ? UiTheme.DANGER : UiTheme.SUCCESS);
+                logger.accept("[GIÁO VỤ] " + (newLock ? "Đã khóa sổ điểm" : "Đã mở khóa sổ điểm"));
+                refreshAuditLogs();
+            }
+        }.execute();
     }
 
     private void handleBroadcast() {
         String msg = JOptionPane.showInputDialog(this,
                 "Nhập nội dung thông báo phát trực tiếp (UDP Server-Push) xuống mọi Cổng Sinh Viên:",
                 "Phòng Đào Tạo PTIT: Đã công bố kết quả học tập mới!");
-        if (msg != null && !msg.trim().isEmpty()) {
-            DatabaseManager.getInstance().logAudit("admin", "BROADCAST_PUSH", "Phát thông báo: " + msg.trim(), "127.0.0.1");
-            UDPServer s = serverSupplier.get();
-            if (s != null) s.broadcastPushEvent("ANNOUNCEMENT", "Phòng Đào Tạo PTIT: " + msg.trim(), msg.trim());
-            refreshAuditLogs();
-        }
+        if (msg == null || msg.trim().isEmpty()) return;
+        final String clean = msg.trim();
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() {
+                DatabaseManager.getInstance().logAudit("admin", "BROADCAST_PUSH", "Phát thông báo: " + clean, "127.0.0.1");
+                UDPServer s = serverSupplier.get();
+                if (s != null) s.broadcastPushEvent("ANNOUNCEMENT", "Phòng Đào Tạo PTIT: " + clean, clean);
+                return null;
+            }
+            @Override protected void done() { refreshAuditLogs(); }
+        }.execute();
     }
 
     public void updateTelemetry() {
         UDPServer s = serverSupplier.get();
         if (s != null) {
-            lblChaosTelemetry.setText(String.format("● Gói nhận: %d | Rớt (ARQ): %d | IDS chặn: %d | Push: %d",
-                    s.getTotalPacketsReceived(),
-                    s.getTotalPacketsDroppedByChaos(),
-                    s.getTotalSecurityThreatsBlocked(),
-                    s.getActivePushSubscriberCount()));
+            lblChaosTelemetry.setText(String.format("Gói: %d | Rớt: %d | IDS: %d | Push: %d",
+                    s.getTotalPacketsReceived(), s.getTotalPacketsDroppedByChaos(),
+                    s.getTotalSecurityThreatsBlocked(), s.getActivePushSubscriberCount()));
         }
     }
 
     public void refreshAuditLogs() {
         new SwingWorker<List<AuditDAO.AuditEntry>, Void>() {
-            @Override
-            protected List<AuditDAO.AuditEntry> doInBackground() {
+            @Override protected List<AuditDAO.AuditEntry> doInBackground() {
                 return DatabaseManager.getInstance().getRecentAuditLogs(150);
             }
-
-            @Override
-            protected void done() {
+            @Override protected void done() {
                 try {
                     List<AuditDAO.AuditEntry> logs = get();
                     auditTableModel.setRowCount(0);
@@ -292,200 +261,166 @@ public class ChaosAndIdsPanel extends JPanel {
         return s;
     }
 
+    private void runIdsSimulationAsync(String dialogTitle, Callable<String> task) {
+        new SwingWorker<String, Void>() {
+            @Override protected String doInBackground() throws Exception { return task.call(); }
+            @Override protected void done() {
+                refreshAuditLogs();
+                updateTelemetry();
+                try {
+                    JOptionPane.showMessageDialog(ChaosAndIdsPanel.this, get(), dialogTitle, JOptionPane.WARNING_MESSAGE);
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(ChaosAndIdsPanel.this, "Lỗi giả lập IDS: " + cause.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
     private void simulateMitmTamperingAttack() {
         UDPServer s = requireRunningServer();
         if (s == null) return;
-        try (DatagramSocket attackerSocket = new DatagramSocket()) {
-            attackerSocket.setSoTimeout(3000);
-            UDPPacket pkt = UDPPacket.createUpdateRequest(
-                    "{\"studentId\":\"SV001\",\"fullName\":\"SV Demo\",\"scoreMath\":7.0,\"scoreLiterature\":7.0,\"scoreEnglish\":7.0}",
-                    "attacker-token");
-            pkt.setSequenceNum(9901);
-            pkt.signPacket();
-            String validHmac = pkt.getHmacSignature();
-
-            pkt.setPayload("{\"studentId\":\"SV001\",\"fullName\":\"HACKED 10.0\",\"scoreMath\":10.0,\"scoreLiterature\":10.0,\"scoreEnglish\":10.0}");
-            byte[] tamperedBytes = pkt.toBytesWithoutResigning();
-
-            InetAddress addr = InetAddress.getByName("127.0.0.1");
-            attackerSocket.send(new DatagramPacket(tamperedBytes, tamperedBytes.length, addr, s.getPort()));
-
-            byte[] buf = new byte[8192];
-            DatagramPacket respDp = new DatagramPacket(buf, buf.length);
-            attackerSocket.receive(respDp);
-            UDPPacket resp = UDPPacket.fromBytes(respDp.getData(), respDp.getLength());
-
-            refreshAuditLogs();
-            updateTelemetry();
-            JOptionPane.showMessageDialog(this,
-                    "1. HMAC gốc: " + validHmac + "\n2. Phản ứng IDS Server: " + (resp != null ? resp.getMessage() : "Đã chặn"),
-                    "IDS Chặn Tấn Công MITM", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Lỗi giả lập MITM: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-        }
+        runIdsSimulationAsync("IDS Chặn Tấn Công MITM", () -> {
+            try (DatagramSocket sock = new DatagramSocket()) {
+                sock.setSoTimeout(3000);
+                UDPPacket pkt = UDPPacket.createUpdateRequest(
+                        "{\"studentId\":\"SV001\",\"fullName\":\"SV Demo\",\"scoreMath\":7.0,\"scoreLiterature\":7.0,\"scoreEnglish\":7.0}",
+                        "attacker-token");
+                pkt.setSequenceNum(9901);
+                pkt.signPacket();
+                String validHmac = pkt.getHmacSignature();
+                pkt.setPayload("{\"studentId\":\"SV001\",\"fullName\":\"HACKED 10.0\",\"scoreMath\":10.0,\"scoreLiterature\":10.0,\"scoreEnglish\":10.0}");
+                byte[] tampered = pkt.toBytesWithoutResigning();
+                sock.send(new DatagramPacket(tampered, tampered.length, InetAddress.getByName("127.0.0.1"), s.getPort()));
+                byte[] buf = new byte[8192];
+                DatagramPacket rx = new DatagramPacket(buf, buf.length);
+                sock.receive(rx);
+                UDPPacket resp = UDPPacket.fromBytes(rx.getData(), rx.getLength());
+                return "1. HMAC gốc: " + validHmac + "\n2. Phản ứng IDS Server: " + (resp != null ? resp.getMessage() : "Đã chặn");
+            }
+        });
     }
 
     private void simulateReplayAttack() {
         UDPServer s = requireRunningServer();
         if (s == null) return;
-        try (DatagramSocket attackerSocket = new DatagramSocket()) {
-            attackerSocket.setSoTimeout(3000);
-            UDPPacket pkt = UDPPacket.createUpdateRequest(
-                    "{\"studentId\":\"SV001\",\"fullName\":\"SV Demo\",\"scoreMath\":9.5,\"scoreLiterature\":9.5,\"scoreEnglish\":9.5}",
-                    "captured-old-token");
-            pkt.setSequenceNum(9902);
-            pkt.setTimestamp(System.currentTimeMillis() - (15 * 60 * 1000L));
-            pkt.signPacket();
-            byte[] replayBytes = pkt.toBytesWithoutResigning();
-
-            InetAddress addr = InetAddress.getByName("127.0.0.1");
-            attackerSocket.send(new DatagramPacket(replayBytes, replayBytes.length, addr, s.getPort()));
-
-            byte[] buf = new byte[8192];
-            DatagramPacket respDp = new DatagramPacket(buf, buf.length);
-            attackerSocket.receive(respDp);
-            UDPPacket resp = UDPPacket.fromBytes(respDp.getData(), respDp.getLength());
-
-            refreshAuditLogs();
-            updateTelemetry();
-            JOptionPane.showMessageDialog(this,
-                    "Độ lệch Timestamp = 900s (> 300s).\nPhản ứng IDS: " + (resp != null ? resp.getMessage() : "Đã hủy"),
-                    "IDS Chặn Replay Attack", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Lỗi giả lập Replay: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-        }
+        runIdsSimulationAsync("IDS Chặn Replay Attack", () -> {
+            try (DatagramSocket sock = new DatagramSocket()) {
+                sock.setSoTimeout(3000);
+                UDPPacket pkt = UDPPacket.createUpdateRequest(
+                        "{\"studentId\":\"SV001\",\"fullName\":\"SV Demo\",\"scoreMath\":9.5,\"scoreLiterature\":9.5,\"scoreEnglish\":9.5}",
+                        "captured-old-token");
+                pkt.setSequenceNum(9902);
+                pkt.setTimestamp(System.currentTimeMillis() - (15 * 60 * 1000L));
+                pkt.signPacket();
+                byte[] replayBytes = pkt.toBytesWithoutResigning();
+                sock.send(new DatagramPacket(replayBytes, replayBytes.length, InetAddress.getByName("127.0.0.1"), s.getPort()));
+                byte[] buf = new byte[8192];
+                DatagramPacket rx = new DatagramPacket(buf, buf.length);
+                sock.receive(rx);
+                UDPPacket resp = UDPPacket.fromBytes(rx.getData(), rx.getLength());
+                return "Độ lệch Timestamp = 900s (> 300s).\nPhản ứng IDS: " + (resp != null ? resp.getMessage() : "Đã hủy");
+            }
+        });
     }
 
     private void simulateBruteForceAttack() {
         UDPServer s = requireRunningServer();
         if (s == null) return;
-        final String targetAccount = "hacker_demo";
-        SessionManager.getInstance().clearLoginFailures(targetAccount);
-        StringBuilder logBuilder = new StringBuilder("=== GIẢ LẬP BRUTE-FORCE ===\n\n");
-        try (DatagramSocket attackerSocket = new DatagramSocket()) {
-            attackerSocket.setSoTimeout(3000);
-            InetAddress addr = InetAddress.getByName("127.0.0.1");
-            for (int attempt = 1; attempt <= 6; attempt++) {
-                UDPPacket loginPkt = UDPPacket.createLogin(targetAccount, "wrong_pass_" + attempt);
-                loginPkt.setSequenceNum(9910 + attempt);
-                byte[] bytes = loginPkt.toBytes();
-                attackerSocket.send(new DatagramPacket(bytes, bytes.length, addr, s.getPort()));
-
-                byte[] buf = new byte[8192];
-                DatagramPacket respDp = new DatagramPacket(buf, buf.length);
-                attackerSocket.receive(respDp);
-                UDPPacket resp = UDPPacket.fromBytes(respDp.getData(), respDp.getLength());
-                logBuilder.append(String.format("• Lần #%d: %s\n", attempt, resp != null ? resp.getMessage() : "Timeout"));
+        final String target = "hacker_demo";
+        SessionManager.getInstance().clearLoginFailures(target);
+        runIdsSimulationAsync("IDS Khóa Chống Brute-Force", () -> {
+            StringBuilder sb = new StringBuilder("=== GIẢ LẬP BRUTE-FORCE ===\n\n");
+            try (DatagramSocket sock = new DatagramSocket()) {
+                sock.setSoTimeout(3000);
+                InetAddress addr = InetAddress.getByName("127.0.0.1");
+                for (int i = 1; i <= 6; i++) {
+                    UDPPacket p = UDPPacket.createLogin(target, "wrong_" + i);
+                    p.setSequenceNum(9910 + i);
+                    byte[] bytes = p.toBytes();
+                    sock.send(new DatagramPacket(bytes, bytes.length, addr, s.getPort()));
+                    byte[] buf = new byte[8192];
+                    DatagramPacket rx = new DatagramPacket(buf, buf.length);
+                    sock.receive(rx);
+                    UDPPacket resp = UDPPacket.fromBytes(rx.getData(), rx.getLength());
+                    sb.append(String.format("• Lần #%d: %s\n", i, resp != null ? resp.getMessage() : "Timeout"));
+                }
             }
-            refreshAuditLogs();
-            updateTelemetry();
-            JOptionPane.showMessageDialog(this, logBuilder.toString(),
-                    "IDS Khóa Chống Brute-Force", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Lỗi giả lập Brute-Force: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-        }
+            return sb.toString();
+        });
     }
 
     private void simulateSpamFloodAttack() {
         UDPServer s = requireRunningServer();
         if (s == null) return;
-        String spamSessionToken = "spam-bot-session-999";
-        SessionManager.getInstance().clearSpamState("127.0.0.1:" + spamSessionToken);
-        StringBuilder logBuilder = new StringBuilder("=== GIẢ LẬP SPAM / DoS FLOOD ===\n\n");
-        int blockedAt = -1;
-        try (DatagramSocket attackerSocket = new DatagramSocket()) {
-            attackerSocket.setSoTimeout(3000);
-            InetAddress addr = InetAddress.getByName("127.0.0.1");
-            for (int i = 1; i <= 20; i++) {
-                UDPPacket spamPkt = UDPPacket.createSubmitGradeAppeal("SV001", "INT1339", "Spam #" + i, spamSessionToken);
-                spamPkt.setSequenceNum(9950 + i);
-                byte[] bytes = spamPkt.toBytes();
-                attackerSocket.send(new DatagramPacket(bytes, bytes.length, addr, s.getPort()));
-
-                byte[] buf = new byte[8192];
-                DatagramPacket respDp = new DatagramPacket(buf, buf.length);
-                attackerSocket.receive(respDp);
-                UDPPacket resp = UDPPacket.fromBytes(respDp.getData(), respDp.getLength());
-                String msg = resp != null ? resp.getMessage() : "";
-                if (i <= 2 || msg.contains("CHẶN SPAM")) {
-                    logBuilder.append(String.format("• Gói #%02d: %s\n", i, msg));
+        final String token = "spam-bot-session-999";
+        SessionManager.getInstance().clearSpamState("127.0.0.1:" + token);
+        runIdsSimulationAsync("IDS Chặn Spam Flood", () -> {
+            StringBuilder sb = new StringBuilder("=== GIẢ LẬP SPAM / DoS FLOOD ===\n\n");
+            int blockedAt = -1;
+            try (DatagramSocket sock = new DatagramSocket()) {
+                sock.setSoTimeout(3000);
+                InetAddress addr = InetAddress.getByName("127.0.0.1");
+                for (int i = 1; i <= 20; i++) {
+                    UDPPacket p = UDPPacket.createSubmitGradeAppeal("SV001", "INT1339", "Spam #" + i, token);
+                    p.setSequenceNum(9950 + i);
+                    byte[] bytes = p.toBytes();
+                    sock.send(new DatagramPacket(bytes, bytes.length, addr, s.getPort()));
+                    byte[] buf = new byte[8192];
+                    DatagramPacket rx = new DatagramPacket(buf, buf.length);
+                    sock.receive(rx);
+                    UDPPacket resp = UDPPacket.fromBytes(rx.getData(), rx.getLength());
+                    String msg = resp != null ? resp.getMessage() : "";
+                    if (i <= 2 || msg.contains("CHẶN SPAM")) sb.append(String.format("• Gói #%02d: %s\n", i, msg));
+                    if (blockedAt < 0 && msg.contains("CHẶN SPAM")) blockedAt = i;
                 }
-                if (blockedAt < 0 && msg.contains("CHẶN SPAM")) {
-                    blockedAt = i;
-                }
+            } finally {
+                SessionManager.getInstance().clearSpamState("127.0.0.1:" + token);
             }
-            SessionManager.getInstance().clearSpamState("127.0.0.1:" + spamSessionToken);
-            refreshAuditLogs();
-            updateTelemetry();
-            logBuilder.append("\n-> Chặn bot spam từ gói #").append(blockedAt);
-            JOptionPane.showMessageDialog(this, logBuilder.toString(),
-                    "IDS Chặn Spam Flood", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception ex) {
-            SessionManager.getInstance().clearSpamState("127.0.0.1:" + spamSessionToken);
-            JOptionPane.showMessageDialog(this, "Lỗi giả lập Spam Flood: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-        }
+            return sb.append("\n-> Chặn bot spam từ gói #").append(blockedAt).toString();
+        });
     }
 
     private void runRudpStressBenchmark() {
         UDPServer s = requireRunningServer();
         if (s == null) return;
         if (!DatabaseManager.getInstance().isConnected() || !DatabaseManager.getInstance().isDesKeyUnlocked()) {
-            JOptionPane.showMessageDialog(this,
-                    "Cần kết nối CSDL và mở khóa DES trên Tab 1 trước khi chạy Benchmark!",
-                    "Thiếu điều kiện", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Cần kết nối CSDL và mở khóa DES trên Tab 1 trước khi chạy Benchmark!", "Thiếu điều kiện", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        final int totalPackets = 50;
-        final int threadCount = 5;
-        final int packetsPerThread = totalPackets / threadCount;
-        final int targetPort = s.getPort();
-
+        final int totalPackets = 50, threadCount = 5, perThread = 10, targetPort = s.getPort();
         new SwingWorker<String, Void>() {
-            @Override
-            protected String doInBackground() throws Exception {
+            @Override protected String doInBackground() throws Exception {
                 long startNs = System.nanoTime();
-                AtomicInteger successCount = new AtomicInteger(0);
-                AtomicLong totalRttMs = new AtomicLong(0);
-                AtomicLong maxRttMs = new AtomicLong(0);
-                AtomicLong totalRetries = new AtomicLong(0);
-
+                AtomicInteger ok = new AtomicInteger(0);
+                AtomicLong sumRtt = new AtomicLong(0), maxRtt = new AtomicLong(0), retries = new AtomicLong(0);
                 ExecutorService pool = Executors.newFixedThreadPool(threadCount);
                 CountDownLatch latch = new CountDownLatch(threadCount);
                 for (int t = 0; t < threadCount; t++) {
                     pool.submit(() -> {
-                        try (UDPClient benchClient = new UDPClient("127.0.0.1", targetPort)) {
-                            benchClient.login("giangvien", "ptit123");
-                            for (int i = 0; i < packetsPerThread; i++) {
-                                benchClient.getStudentsPage(1, 10, "");
-                                long rtt = benchClient.getLastRttMs();
-                                successCount.incrementAndGet();
-                                totalRttMs.addAndGet(rtt);
-                                maxRttMs.updateAndGet(prev -> Math.max(prev, rtt));
+                        try (UDPClient c = new UDPClient("127.0.0.1", targetPort)) {
+                            c.login("giangvien", "ptit123");
+                            for (int i = 0; i < perThread; i++) {
+                                c.getStudentsPage(1, 10, "");
+                                long rtt = c.getLastRttMs();
+                                ok.incrementAndGet();
+                                sumRtt.addAndGet(rtt);
+                                maxRtt.updateAndGet(prev -> Math.max(prev, rtt));
                             }
-                            totalRetries.addAndGet(benchClient.getTotalRetransmissions());
+                            retries.addAndGet(c.getTotalRetransmissions());
                         } catch (Exception ignored) {
-                        } finally {
-                            latch.countDown();
-                        }
+                        } finally { latch.countDown(); }
                     });
                 }
                 latch.await(30, TimeUnit.SECONDS);
                 pool.shutdownNow();
-
-                long elapsedMs = Math.max(1, (System.nanoTime() - startNs) / 1_000_000);
-                int ok = successCount.get();
-                double throughput = (ok * 1000.0) / elapsedMs;
-                double avgRtt = ok > 0 ? (totalRttMs.get() * 1.0 / ok) : 0.0;
-                return String.format(
-                        "=== ĐO KIỂM CHỊU TẢI ĐA LUỒNG RUDP 2.0 ===\n" +
-                        "• Thành công: %d / %d gói (%d luồng)\n" +
-                        "• Thời gian: %d ms | Thông lượng: %.1f gói/s\n" +
-                        "• Avg RTT: %.2f ms | Max RTT: %d ms | ARQ Retries: %d",
-                        ok, totalPackets, threadCount, elapsedMs, throughput, avgRtt, maxRttMs.get(), totalRetries.get());
+                long ms = Math.max(1, (System.nanoTime() - startNs) / 1_000_000);
+                int doneCount = ok.get();
+                return String.format("=== ĐO KIỂM CHỊU TẢI RUDP 2.0 ===\n• Thành công: %d/%d gói (%d luồng)\n• Thời gian: %d ms | %.1f gói/s\n• Avg RTT: %.2f ms | Max RTT: %d ms | Retries: %d",
+                        doneCount, totalPackets, threadCount, ms, (doneCount * 1000.0) / ms,
+                        doneCount > 0 ? sumRtt.get() * 1.0 / doneCount : 0.0, maxRtt.get(), retries.get());
             }
-
-            @Override
-            protected void done() {
+            @Override protected void done() {
                 try {
                     String report = get();
                     logger.accept("[RUDP BENCHMARK] Hoàn tất đo kiểm 50 gói đa luồng.");

@@ -5,147 +5,182 @@ import com.qlsv.model.CourseGrade;
 import com.qlsv.model.StudentResult;
 import com.qlsv.model.StudentTranscript;
 import com.qlsv.model.UserAccount;
+import com.qlsv.ui.ModernTableHelper;
+import com.qlsv.ui.UiTheme;
+import com.qlsv.ui.WrapLayout;
 import com.qlsv.util.ExcelExporter;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.File;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tab 1: Cổng Thông Tin Sinh Viên (Tra cứu kết quả ĐTB 3 môn + Bảng điểm Tín chỉ +
- * Đăng ký tín chỉ, Giả lập GPA, Tải đề cương RUDP phân mảnh, Gửi đơn phúc khảo).
+ * Tab 1: Cổng Thông Tin Sinh Viên (Tra cứu kết quả ĐTB 3 môn Đề tài 12 + Bảng điểm Tín chỉ).
  */
 public class StudentPortalPanel extends JPanel {
 
-    private static final Color PTIT_RED = new Color(200, 16, 46);
+    private static final Color PTIT_RED = UiTheme.PTIT_RED;
 
     private final Supplier<UDPClient> clientSupplier;
     private final Supplier<Frame> ownerSupplier;
 
+    private final JPanel authPromptBanner;
     private final JTextField txtSearchMaSV = new JTextField("SV001", 12);
-    private final JButton btnSearch = new JButton("TRA CỨU");
-    private final JLabel lblKpiIdentity = createKpiLabel("Chưa tra cứu");
-    private final JLabel lblKpiAvg3 = createKpiLabel("0.00");
-    private final JLabel lblKpiCpa = createKpiLabel("0.00 / 4.0");
-    private final JLabel lblKpiStatus = createKpiLabel("Chờ xác thực");
+    private final JButton btnSearch = UiTheme.primaryButton("TRA CỨU");
+    private final JLabel lblKpiIdentity = createKpiValueLabel("Chưa tra cứu");
+    private final JLabel lblKpiIdentitySub = createKpiSubLabel("Lớp: --");
+    private final JLabel lblKpiAvg3 = createKpiValueLabel("--");
+    private final JLabel lblKpiAvg3Sub = createKpiSubLabel("Toán: --  |  Văn: --  |  Anh: --");
+    private final JLabel lblKpiCpa = createKpiValueLabel("--");
+    private final JLabel lblKpiCpaSub = createKpiSubLabel("Tín chỉ đạt: 0 / 0 TC");
+    private final JLabel lblKpiStatus = createKpiValueLabel("Chờ xác thực");
+    private final JLabel lblKpiStatusSub = createKpiSubLabel("Cổng Sinh viên RUDP");
 
     private DefaultTableModel creditModel;
+    private JTable creditTable;
     private StudentResult currentResult;
     private StudentTranscript currentTranscript;
 
-    public StudentPortalPanel(Supplier<UDPClient> clientSupplier, Supplier<Frame> ownerSupplier) {
+    public StudentPortalPanel(Supplier<UDPClient> clientSupplier, Supplier<Frame> ownerSupplier,
+                              Consumer<Integer> onOpenAuth) {
         this.clientSupplier = clientSupplier;
         this.ownerSupplier = ownerSupplier;
+        this.authPromptBanner = UiTheme.createAuthPromptBanner(
+                "Bạn chưa đăng nhập! Vui lòng đăng nhập hoặc đăng ký tài khoản để tra cứu điểm:", onOpenAuth);
         initUI();
     }
 
     private void initUI() {
         setLayout(new BorderLayout(10, 10));
-        setBackground(new Color(246, 248, 252));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setBackground(UiTheme.BG_CANVAS);
+        setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        // Top search + KPI strip
         JPanel topPanel = new JPanel(new BorderLayout(8, 8));
         topPanel.setOpaque(false);
 
-        JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        searchBar.setBackground(Color.WHITE);
-        searchBar.setBorder(BorderFactory.createLineBorder(new Color(225, 228, 235)));
-        searchBar.add(new JLabel("Mã Sinh Viên:"));
-        txtSearchMaSV.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        JPanel searchBar = UiTheme.createCardPanel(6, 12);
+        searchBar.setLayout(new WrapLayout(FlowLayout.LEFT, 8, 4));
+        JLabel lblMaSv = new JLabel("Mã Sinh Viên:");
+        lblMaSv.setFont(UiTheme.FONT_BODY_BOLD);
+        searchBar.add(lblMaSv);
+
+        UiTheme.styleField(txtSearchMaSV, "VD: SV001");
+        txtSearchMaSV.setFont(UiTheme.FONT_BODY_BOLD);
+        txtSearchMaSV.addActionListener(e -> loadStudentPortal(txtSearchMaSV.getText().trim()));
         searchBar.add(txtSearchMaSV);
-        btnSearch.setBackground(PTIT_RED);
-        btnSearch.setForeground(Color.WHITE);
-        btnSearch.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnSearch.setFocusPainted(false);
+
         btnSearch.addActionListener(e -> loadStudentPortal(txtSearchMaSV.getText().trim()));
         searchBar.add(btnSearch);
 
+        JButton btnClear = UiTheme.outlineButton("Làm Mới");
+        btnClear.addActionListener(e -> loadStudentPortal(txtSearchMaSV.getText().trim()));
+        searchBar.add(btnClear);
+
         JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 10, 0));
         kpiGrid.setOpaque(false);
-        kpiGrid.add(wrapKpi("SINH VIÊN (ĐỀ TÀI 12)", lblKpiIdentity, new Color(33, 37, 41)));
-        kpiGrid.add(wrapKpi("ĐIỂM TB (TOÁN+VĂN+ANH)/3", lblKpiAvg3, PTIT_RED));
-        kpiGrid.add(wrapKpi("CPA TÍN CHỈ (HỆ 4)", lblKpiCpa, new Color(13, 110, 253)));
-        kpiGrid.add(wrapKpi("XẾP LOẠI / HỌC VỤ", lblKpiStatus, new Color(25, 135, 84)));
+        kpiGrid.add(wrapKpi("HỒ SƠ SINH VIÊN", lblKpiIdentity, lblKpiIdentitySub, UiTheme.SLATE_BTN));
+        kpiGrid.add(wrapKpi("ĐIỂM TB (TOÁN+VĂN+ANH)/3", lblKpiAvg3, lblKpiAvg3Sub, PTIT_RED));
+        kpiGrid.add(wrapKpi("CPA TÍN CHỈ (HỆ 4)", lblKpiCpa, lblKpiCpaSub, UiTheme.INFO));
+        kpiGrid.add(wrapKpi("XẾP LOẠI / HỌC VỤ", lblKpiStatus, lblKpiStatusSub, UiTheme.SUCCESS));
 
-        topPanel.add(searchBar, BorderLayout.NORTH);
+        JPanel headerStack = new JPanel(new BorderLayout(4, 8));
+        headerStack.setOpaque(false);
+        headerStack.add(authPromptBanner, BorderLayout.NORTH);
+        headerStack.add(searchBar, BorderLayout.CENTER);
+
+        topPanel.add(headerStack, BorderLayout.NORTH);
         topPanel.add(kpiGrid, BorderLayout.CENTER);
         add(topPanel, BorderLayout.NORTH);
 
-        // Center credit table
         String[] cols = {"Mã HP", "Tên Học Phần", "TC", "Quá trình", "Thi CK", "Tổng kết", "Điểm chữ", "Hệ 4", "Trạng thái"};
         creditModel = new DefaultTableModel(cols, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
-        JTable tbl = new JTable(creditModel);
-        tbl.setRowHeight(28);
-        JScrollPane sp = new JScrollPane(tbl);
-        sp.setBorder(BorderFactory.createTitledBorder("Bảng Điểm Tín Chỉ Chi Tiết (10% CC + 20% GK + 70% CK)"));
+        creditTable = new JTable(creditModel);
+        ModernTableHelper.styleTable(creditTable);
+        ModernTableHelper.applyColumnWidths(creditTable, 85, 250, 50, 85, 80, 85, 80, 65, 95);
+        ModernTableHelper.applySemanticRenderers(
+                creditTable,
+                Set.of(0, 2, 3, 4, 5, 6, 7, 8),
+                Set.of(5),
+                Set.of(0),
+                Set.of(6, 8)
+        );
+
+        JScrollPane sp = new JScrollPane(creditTable);
+        sp.setBorder(UiTheme.createTitledCardBorder("Bảng Điểm Tín Chỉ Chi Tiết (10% CC + 20% GK + 70% CK)", PTIT_RED));
+        sp.getViewport().setBackground(Color.WHITE);
         add(sp, BorderLayout.CENTER);
 
-        // Bottom actions
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        actions.setBackground(Color.WHITE);
-        actions.setBorder(BorderFactory.createLineBorder(new Color(225, 228, 235)));
+        JPanel actions = UiTheme.createCardPanel(6, 10);
+        actions.setLayout(new WrapLayout(FlowLayout.LEFT, 8, 4));
 
-        JButton btnCreditReg = makeActionBtn("Đăng Ký Tín Chỉ", new Color(13, 110, 253));
+        JButton btnCreditReg = UiTheme.primaryButton("Đăng Ký Tín Chỉ");
         btnCreditReg.addActionListener(e -> openCreditRegistration());
 
-        JButton btnAppeal = makeActionBtn("Gửi Đơn Phúc Khảo", new Color(220, 120, 0));
+        JButton btnAppeal = UiTheme.secondaryButton("Gửi Đơn Phúc Khảo");
         btnAppeal.addActionListener(e -> submitAppeal());
 
-        JButton btnSim = makeActionBtn("Giả Lập Điểm (What-If)", new Color(111, 66, 193));
+        JButton btnViewAppeals = UiTheme.outlineButton("Xem Đơn Phúc Khảo");
+        btnViewAppeals.addActionListener(e -> viewMyAppeals());
+
+        JButton btnSim = UiTheme.outlineButton("Giả Lập Điểm (What-If)");
         btnSim.addActionListener(e -> new GpaSimulatorDialog(ownerSupplier.get(), currentResult, currentTranscript).setVisible(true));
 
-        JButton btnSyllabus = makeActionBtn("Tải Đề Cương RUDP", new Color(0, 123, 130));
+        JButton btnSyllabus = UiTheme.outlineButton("Tải Đề Cương RUDP");
         btnSyllabus.addActionListener(e -> downloadSyllabusChunked());
 
-        JButton btnExport = makeActionBtn("Xuất Phiếu Điểm Excel", new Color(25, 135, 84));
+        JButton btnExport = UiTheme.successButton("Xuất Phiếu Điểm Excel");
         btnExport.addActionListener(e -> exportTranscript());
 
         actions.add(btnCreditReg);
         actions.add(btnAppeal);
+        actions.add(btnViewAppeals);
         actions.add(btnSim);
         actions.add(btnSyllabus);
         actions.add(btnExport);
         add(actions, BorderLayout.SOUTH);
     }
 
-    private JButton makeActionBtn(String text, Color bg) {
-        JButton b = new JButton(text);
-        b.setBackground(bg);
-        b.setForeground(Color.WHITE);
-        b.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        b.setFocusPainted(false);
-        return b;
-    }
-
-    private static JLabel createKpiLabel(String text) {
+    private static JLabel createKpiValueLabel(String text) {
         JLabel l = new JLabel(text);
-        l.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        l.setFont(UiTheme.FONT_KPI_VALUE);
         return l;
     }
 
-    private JPanel wrapKpi(String title, JLabel valueLabel, Color accent) {
-        JPanel p = new JPanel(new BorderLayout(4, 4));
+    private static JLabel createKpiSubLabel(String text) {
+        JLabel l = new JLabel(text);
+        l.setFont(UiTheme.FONT_SMALL);
+        l.setForeground(UiTheme.TEXT_MUTED);
+        return l;
+    }
+
+    private JPanel wrapKpi(String title, JLabel valueLabel, JLabel subLabel, Color accent) {
+        JPanel p = new JPanel(new BorderLayout(4, 3));
         p.setBackground(Color.WHITE);
         p.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(3, 1, 1, 1, accent),
-                BorderFactory.createEmptyBorder(8, 10, 8, 10)
+                new EmptyBorder(8, 12, 8, 12)
         ));
         JLabel t = new JLabel(title);
-        t.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        t.setForeground(new Color(100, 110, 122));
+        t.setFont(UiTheme.FONT_TINY_BOLD);
+        t.setForeground(UiTheme.TEXT_MUTED);
         valueLabel.setForeground(accent);
         p.add(t, BorderLayout.NORTH);
         p.add(valueLabel, BorderLayout.CENTER);
+        p.add(subLabel, BorderLayout.SOUTH);
         return p;
     }
 
     public void applyRoleLock(UserAccount user) {
+        authPromptBanner.setVisible(user == null);
         if (user != null && user.getRole() == UserAccount.Role.HOCSINH
                 && user.getStudentId() != null && !user.getStudentId().isEmpty()) {
             txtSearchMaSV.setText(user.getStudentId());
@@ -157,13 +192,18 @@ public class StudentPortalPanel extends JPanel {
     }
 
     public void clearToUnauthenticatedState(String message) {
+        authPromptBanner.setVisible(true);
         currentResult = null;
         currentTranscript = null;
         creditModel.setRowCount(0);
         lblKpiIdentity.setText(message);
+        lblKpiIdentitySub.setText("Lớp: --");
         lblKpiAvg3.setText("--");
+        lblKpiAvg3Sub.setText("Toán: --  |  Văn: --  |  Anh: --");
         lblKpiCpa.setText("--");
+        lblKpiCpaSub.setText("Tín chỉ đạt: 0 / 0 TC");
         lblKpiStatus.setText("Vui lòng đăng nhập");
+        lblKpiStatusSub.setText("Cổng Sinh viên RUDP");
     }
 
     public String getCurrentSearchStudentId() {
@@ -190,7 +230,8 @@ public class StudentPortalPanel extends JPanel {
             }
             @Override protected void done() {
                 if (err != null) {
-                    lblKpiIdentity.setText("Lỗi tra cứu: " + err.getMessage());
+                    lblKpiIdentity.setText("Lỗi tra cứu");
+                    lblKpiIdentitySub.setText(err.getMessage());
                     return;
                 }
                 try {
@@ -207,25 +248,28 @@ public class StudentPortalPanel extends JPanel {
     private void renderData() {
         creditModel.setRowCount(0);
         if (currentResult != null) {
-            lblKpiIdentity.setText(currentResult.getStudentId() + " - " + currentResult.getFullName());
-            lblKpiAvg3.setText(String.format("%.2f (T:%.1f | V:%.1f | A:%.1f)",
-                    currentResult.getAverageScore(),
-                    currentResult.getScoreMath(),
-                    currentResult.getScoreLiterature(),
-                    currentResult.getScoreEnglish()));
-            lblKpiStatus.setText(currentResult.getAcademicRank() + " | " + currentResult.getAcademicStatus());
+            lblKpiIdentity.setText(currentResult.getStudentId() + " — " + currentResult.getFullName());
+            lblKpiIdentitySub.setText("Lớp: " + (currentResult.getClassName() != null ? currentResult.getClassName() : "D21CQCN01-N"));
+            lblKpiAvg3.setText(String.format("%.2f / 10.0", currentResult.getAverageScore()));
+            lblKpiAvg3Sub.setText(String.format("Toán: %.1f  |  Văn: %.1f  |  Anh: %.1f",
+                    currentResult.getScoreMath(), currentResult.getScoreLiterature(), currentResult.getScoreEnglish()));
+            lblKpiStatus.setText(currentResult.getAcademicRank());
+            lblKpiStatusSub.setText(currentResult.getAcademicStatus());
         } else if (currentTranscript != null) {
-            lblKpiIdentity.setText(currentTranscript.getStudentId() + " - " + currentTranscript.getFullName());
+            lblKpiIdentity.setText(currentTranscript.getStudentId() + " — " + currentTranscript.getFullName());
+            lblKpiIdentitySub.setText("Lớp: " + currentTranscript.getClassName());
             lblKpiAvg3.setText("--");
+            lblKpiAvg3Sub.setText("Toán: --  |  Văn: --  |  Anh: --");
         } else {
-            lblKpiIdentity.setText("Không tìm thấy sinh viên.");
+            lblKpiIdentity.setText("Không tìm thấy sinh viên");
+            lblKpiIdentitySub.setText("Kiểm tra lại Mã SV");
         }
 
         if (currentTranscript != null) {
-            lblKpiCpa.setText(String.format("%.2f / 4.0 (%d/%d TC)",
-                    currentTranscript.getCumulativeGpa4(),
-                    currentTranscript.getTotalCredits(),
-                    currentTranscript.getRegisteredCredits()));
+            lblKpiCpa.setText(String.format("%.2f / 4.0", currentTranscript.getCumulativeGpa4()));
+            lblKpiCpaSub.setText(String.format("Tín chỉ đạt: %d / %d TC (Hệ 10: %.2f)",
+                    currentTranscript.getTotalCredits(), currentTranscript.getRegisteredCredits(),
+                    currentTranscript.getCumulativeGpa10()));
             for (CourseGrade g : currentTranscript.getGrades()) {
                 creditModel.addRow(new Object[]{
                         g.getCourseCode(), g.getCourseName(), g.getCredits(),
@@ -236,6 +280,21 @@ public class StudentPortalPanel extends JPanel {
         }
     }
 
+    private String[] buildSelectableCourseCodes() {
+        Set<String> codes = new LinkedHashSet<>();
+        int row = creditTable != null ? creditTable.getSelectedRow() : -1;
+        if (row >= 0) {
+            codes.add(String.valueOf(creditModel.getValueAt(row, 0)));
+        }
+        if (currentTranscript != null && currentTranscript.getGrades() != null) {
+            for (CourseGrade g : currentTranscript.getGrades()) {
+                codes.add(g.getCourseCode());
+            }
+        }
+        codes.addAll(List.of("INT1339", "INT1434", "INT1319", "INT1358", "INT1408", "BAS1224", "SKD1102"));
+        return codes.toArray(new String[0]);
+    }
+
     private void openCreditRegistration() {
         UDPClient client = clientSupplier.get();
         if (client == null || client.getCurrentUser() == null) {
@@ -243,6 +302,10 @@ public class StudentPortalPanel extends JPanel {
             return;
         }
         String svId = txtSearchMaSV.getText().trim().toUpperCase();
+        if (svId.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập Mã Sinh Viên trước khi đăng ký tín chỉ!");
+            return;
+        }
         new CreditRegistrationDialog(ownerSupplier.get(), client, svId, () -> loadStudentPortal(svId)).setVisible(true);
     }
 
@@ -252,21 +315,29 @@ public class StudentPortalPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Vui lòng đăng nhập tài khoản trước!", "Chưa đăng nhập", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        JTextField txtCourse = new JTextField("INT1339");
-        JTextArea txtReason = new JTextArea("Em đề nghị phúc khảo lại bài thi học phần.", 4, 24);
-        JPanel form = new JPanel(new BorderLayout(6, 6));
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        String svId = txtSearchMaSV.getText().trim().toUpperCase();
+        if (svId.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập Mã Sinh Viên trước khi gửi đơn phúc khảo!");
+            return;
+        }
+        JComboBox<String> cbCourse = new JComboBox<>(buildSelectableCourseCodes());
+        cbCourse.setEditable(true);
+        JTextArea txtReason = new JTextArea("Em đề nghị phúc khảo lại bài thi học phần.", 4, 28);
+        txtReason.setLineWrap(true);
+        txtReason.setWrapStyleWord(true);
+        JPanel form = new JPanel(new BorderLayout(8, 8));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         top.add(new JLabel("Mã học phần:"));
-        top.add(txtCourse);
+        top.add(cbCourse);
         form.add(top, BorderLayout.NORTH);
         form.add(new JScrollPane(txtReason), BorderLayout.CENTER);
 
-        if (JOptionPane.showConfirmDialog(this, form, "Gửi Đơn Phúc Khảo", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            String svId = txtSearchMaSV.getText().trim().toUpperCase();
+        if (JOptionPane.showConfirmDialog(this, form, "Gửi Đơn Phúc Khảo (" + svId + ")", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+            String chosenCourse = String.valueOf(cbCourse.getSelectedItem()).trim().toUpperCase();
             new SwingWorker<String, Void>() {
                 private Exception err;
                 @Override protected String doInBackground() {
-                    try { return client.submitGradeAppeal(svId, txtCourse.getText().trim(), txtReason.getText().trim()); }
+                    try { return client.submitGradeAppeal(svId, chosenCourse, txtReason.getText().trim()); }
                     catch (Exception ex) { err = ex; return null; }
                 }
                 @Override protected void done() {
@@ -280,55 +351,22 @@ public class StudentPortalPanel extends JPanel {
         }
     }
 
+    private void viewMyAppeals() {
+        UDPClient client = clientSupplier.get();
+        if (client == null || client.getCurrentUser() == null) {
+            JOptionPane.showMessageDialog(this, "Vui lòng đăng nhập tài khoản trước!", "Chưa đăng nhập", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        StudentPortalDialogs.showMyAppeals(this, ownerSupplier.get(), client);
+    }
+
     private void downloadSyllabusChunked() {
         UDPClient client = clientSupplier.get();
         if (client == null || client.getCurrentUser() == null) {
             JOptionPane.showMessageDialog(this, "Vui lòng đăng nhập tài khoản trước!", "Chưa đăng nhập", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        String course = JOptionPane.showInputDialog(this, "Nhập Mã Học Phần muốn tải đề cương (VD: INT1339):", "INT1339");
-        if (course == null || course.isBlank()) return;
-
-        JDialog dlg = new JDialog(ownerSupplier.get(), "Đang tải đề cương phân mảnh RUDP...", false);
-        JProgressBar bar = new JProgressBar(0, 100);
-        bar.setStringPainted(true);
-        dlg.add(bar);
-        dlg.setSize(360, 80);
-        dlg.setLocationRelativeTo(this);
-        dlg.setVisible(true);
-
-        new SwingWorker<String, Integer>() {
-            private Exception err;
-            @Override protected String doInBackground() {
-                try {
-                    return client.downloadCourseMaterialChunked(course.trim(), (idx, total, msg) -> {
-                        int pct = total > 0 ? (int) ((idx * 100.0) / total) : 100;
-                        publish(pct);
-                    });
-                } catch (Exception ex) {
-                    err = ex;
-                    return null;
-                }
-            }
-            @Override protected void process(List<Integer> chunks) {
-                if (!chunks.isEmpty()) bar.setValue(chunks.get(chunks.size() - 1));
-            }
-            @Override protected void done() {
-                dlg.dispose();
-                if (err != null) {
-                    JOptionPane.showMessageDialog(StudentPortalPanel.this, err.getMessage(), "Lỗi tải đề cương", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-                try {
-                    JTextArea area = new JTextArea(get(), 18, 60);
-                    area.setEditable(false);
-                    area.setLineWrap(true);
-                    area.setWrapStyleWord(true);
-                    JOptionPane.showMessageDialog(StudentPortalPanel.this, new JScrollPane(area),
-                            "Đề cương học phần " + course.toUpperCase(), JOptionPane.INFORMATION_MESSAGE);
-                } catch (Exception ignored) {}
-            }
-        }.execute();
+        StudentPortalDialogs.downloadSyllabusChunked(this, ownerSupplier.get(), client, buildSelectableCourseCodes());
     }
 
     private void exportTranscript() {

@@ -1,6 +1,8 @@
 package com.qlsv.client.ui;
 
 import com.qlsv.client.UDPClient;
+import com.qlsv.ui.UiTheme;
+import com.qlsv.ui.WrapLayout;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -9,17 +11,17 @@ import java.util.function.Consumer;
 
 /**
  * Bước 1 (Đề tài 12): Nhập Địa chỉ và Cổng UDP của Server, kiểm tra bằng gói PING/PONG.
- * Thất bại sẽ thông báo lỗi và giữ nguyên màn hình này để người dùng nhập lại.
  */
 public class ConnectServerPanel extends JPanel {
 
-    public static final Color PTIT_RED = new Color(200, 16, 46);
-    public static final Color PTIT_DARK = new Color(33, 37, 41);
+    public static final Color PTIT_RED = UiTheme.PTIT_RED;
 
-    private final JTextField txtServerHost = new JTextField("127.0.0.1", 20);
+    private final JTextField txtServerHost = new JTextField("127.0.0.1", 22);
     private final JTextField txtServerPort = new JTextField("9876", 8);
-    private final JButton btnConnect = new JButton("KẾT NỐI MÁY CHỦ (PING UDP)");
-    private final JLabel lblStatus = new JLabel("Vui lòng nhập địa chỉ IP/Hostname và Cổng UDP của Server để bắt đầu.");
+    private final JButton btnConnect = UiTheme.primaryButton("KẾT NỐI MÁY CHỦ (PING UDP)");
+    private final JProgressBar progressBar = new JProgressBar();
+    private final JPanel alertPanel = new JPanel(new BorderLayout(8, 4));
+    private final JLabel lblStatus = new JLabel("Sẵn sàng gửi gói PING kiểm tra máy chủ UDP.");
 
     private final Consumer<UDPClient> onConnected;
 
@@ -30,74 +32,92 @@ public class ConnectServerPanel extends JPanel {
 
     private void initUI() {
         setLayout(new GridBagLayout());
-        setBackground(new Color(244, 246, 250));
+        setBackground(UiTheme.BG_CANVAS);
+        setBorder(new EmptyBorder(16, 16, 16, 16));
 
-        JPanel card = new JPanel(new GridBagLayout());
-        card.setBackground(Color.WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(220, 224, 232), 1, true),
-                new EmptyBorder(28, 34, 28, 34)
-        ));
+        JPanel card = UiTheme.createCardPanel(26, 32);
+        card.setLayout(new GridBagLayout());
+        card.setPreferredSize(new Dimension(560, 355));
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.insets = new Insets(6, 6, 6, 6);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.gridwidth = 2;
 
-        JLabel lblStep = new JLabel("BƯỚC 1 / 3 — KẾT NỐI MÁY CHỦ UDP (ĐỀ TÀI 12)");
-        lblStep.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblStep.setForeground(PTIT_RED);
+        JPanel topMeta = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        topMeta.setOpaque(false);
+        topMeta.add(UiTheme.createPillBadge("BƯỚC 1 / 3  •  ĐỀ TÀI 12", UiTheme.PTIT_SOFT_RED, PTIT_RED));
         gbc.gridx = 0; gbc.gridy = 0;
-        card.add(lblStep, gbc);
+        card.add(topMeta, gbc);
 
-        JLabel lblTitle = new JLabel("Hệ Thống Quản Lý Sinh Viên PTIT (RUDP Client)");
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        lblTitle.setForeground(PTIT_DARK);
+        JLabel lblTitle = new JLabel("Kết Nối Máy Chủ UDP (PING / PONG)");
+        lblTitle.setFont(UiTheme.FONT_TITLE);
+        lblTitle.setForeground(UiTheme.TEXT_PRIMARY);
         gbc.gridy = 1;
         card.add(lblTitle, gbc);
 
-        JLabel lblSub = new JLabel("Nhập tên máy / địa chỉ IP và cổng UDP của Server. Hệ thống sẽ gửi gói PING xác thực.");
-        lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblSub.setForeground(new Color(100, 108, 120));
+        JLabel lblSub = new JLabel("<html>Nhập địa chỉ IP/Hostname và Cổng UDP của Server. Nếu máy chủ chưa chạy hoặc sai cổng, hệ thống sẽ báo lỗi để bạn nhập lại.</html>");
+        lblSub.setFont(UiTheme.FONT_SMALL);
+        lblSub.setForeground(UiTheme.TEXT_MUTED);
         gbc.gridy = 2;
         card.add(lblSub, gbc);
 
         gbc.gridwidth = 1;
         gbc.gridy = 3; gbc.gridx = 0; gbc.weightx = 0.0;
-        JLabel lblHost = new JLabel("Địa chỉ / Tên Server:");
-        lblHost.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        JLabel lblHost = new JLabel("Địa chỉ / Hostname Server:");
+        lblHost.setFont(UiTheme.FONT_BODY_BOLD);
         card.add(lblHost, gbc);
 
         gbc.gridx = 1; gbc.weightx = 1.0;
-        txtServerHost.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        UiTheme.styleField(txtServerHost, "VD: 127.0.0.1 hoặc IP mạng LAN");
         txtServerHost.setName("txtServerHost");
         card.add(txtServerHost, gbc);
 
         gbc.gridy = 4; gbc.gridx = 0; gbc.weightx = 0.0;
         JLabel lblPort = new JLabel("Cổng UDP Server:");
-        lblPort.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblPort.setFont(UiTheme.FONT_BODY_BOLD);
         card.add(lblPort, gbc);
 
         gbc.gridx = 1; gbc.weightx = 1.0;
-        txtServerPort.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        UiTheme.styleField(txtServerPort, "1 – 65535 (Mặc định: 9876)");
         txtServerPort.setName("txtServerPort");
         card.add(txtServerPort, gbc);
 
-        gbc.gridy = 5; gbc.gridx = 0; gbc.gridwidth = 2;
-        btnConnect.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnConnect.setBackground(PTIT_RED);
-        btnConnect.setForeground(Color.WHITE);
-        btnConnect.setFocusPainted(false);
-        btnConnect.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        // Quick preset + primary CTA
+        JPanel actionRow = new JPanel(new WrapLayout(FlowLayout.RIGHT, 8, 2));
+        actionRow.setOpaque(false);
+        JButton btnDefault = UiTheme.outlineButton("Điền nhanh 127.0.0.1:9876");
+        btnDefault.addActionListener(e -> {
+            setHostAndPort("127.0.0.1", 9876);
+            txtServerHost.requestFocusInWindow();
+        });
         btnConnect.setName("btnStep1Connect");
+        btnConnect.setFont(UiTheme.FONT_BODY_BOLD);
         btnConnect.addActionListener(e -> attemptPing());
-        card.add(btnConnect, gbc);
+        actionRow.add(btnDefault);
+        actionRow.add(btnConnect);
 
+        gbc.gridy = 5; gbc.gridx = 0; gbc.gridwidth = 2;
+        card.add(actionRow, gbc);
+
+        progressBar.setIndeterminate(true);
+        progressBar.setVisible(false);
+        progressBar.setPreferredSize(new Dimension(200, 6));
         gbc.gridy = 6;
-        lblStatus.setFont(new Font("Segoe UI", Font.ITALIC, 12));
-        lblStatus.setForeground(new Color(95, 105, 118));
+        card.add(progressBar, gbc);
+
+        // Inline status/alert banner
+        alertPanel.setBackground(UiTheme.BG_SUBTLE);
+        alertPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UiTheme.BORDER_SUBTLE, 1, true),
+                new EmptyBorder(8, 12, 8, 12)
+        ));
+        lblStatus.setFont(UiTheme.FONT_SMALL);
+        lblStatus.setForeground(UiTheme.TEXT_MUTED);
         lblStatus.setName("lblStep1Status");
-        card.add(lblStatus, gbc);
+        alertPanel.add(lblStatus, BorderLayout.CENTER);
+        gbc.gridy = 7;
+        card.add(alertPanel, gbc);
 
         txtServerHost.addActionListener(e -> attemptPing());
         txtServerPort.addActionListener(e -> attemptPing());
@@ -120,6 +140,7 @@ public class ConnectServerPanel extends JPanel {
 
         if (host.isEmpty()) {
             showFailure("Địa chỉ Server không được để trống! Vui lòng nhập lại.");
+            txtServerHost.requestFocusInWindow();
             return;
         }
         int port;
@@ -130,12 +151,13 @@ public class ConnectServerPanel extends JPanel {
             }
         } catch (NumberFormatException ex) {
             showFailure("Cổng UDP '" + portRaw + "' không hợp lệ (1–65535)! Vui lòng nhập lại.");
+            txtServerPort.requestFocusInWindow();
             return;
         }
 
         btnConnect.setEnabled(false);
-        lblStatus.setForeground(new Color(0, 102, 204));
-        lblStatus.setText("Đang gửi gói PING tới " + host + ":" + port + " ...");
+        progressBar.setVisible(true);
+        setAlertState(UiTheme.INFO_BG, UiTheme.INFO, "Đang gửi gói PING tới " + host + ":" + port + " ...");
 
         new SwingWorker<UDPClient, Void>() {
             private String errorMsg;
@@ -161,11 +183,12 @@ public class ConnectServerPanel extends JPanel {
             @Override
             protected void done() {
                 btnConnect.setEnabled(true);
+                progressBar.setVisible(false);
                 try {
                     UDPClient connected = get();
                     if (connected != null) {
-                        lblStatus.setForeground(new Color(0, 135, 65));
-                        lblStatus.setText("Kết nối Server thành công! RTT = " + connected.getLastRttMs() + " ms.");
+                        setAlertState(UiTheme.SUCCESS_BG, UiTheme.SUCCESS,
+                                "Kết nối Server thành công! RTT = " + connected.getLastRttMs() + " ms.");
                         if (onConnected != null) {
                             onConnected.accept(connected);
                         }
@@ -180,13 +203,22 @@ public class ConnectServerPanel extends JPanel {
     }
 
     private void showFailure(String msg) {
-        lblStatus.setForeground(PTIT_RED);
-        lblStatus.setText(msg);
+        setAlertState(UiTheme.DANGER_BG, UiTheme.DANGER, msg);
         if (SwingUtilities.getWindowAncestor(this) != null && isShowing()) {
             JOptionPane.showMessageDialog(this,
                     msg + "\nVui lòng kiểm tra lại Địa chỉ & Cổng UDP của Server rồi thử lại.",
                     "Kết nối Server thất bại (Bước 1)",
                     JOptionPane.WARNING_MESSAGE);
         }
+    }
+
+    private void setAlertState(Color bg, Color fg, String text) {
+        alertPanel.setBackground(bg);
+        alertPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(fg, 1, true),
+                new EmptyBorder(8, 12, 8, 12)
+        ));
+        lblStatus.setForeground(fg);
+        lblStatus.setText("<html>" + text + "</html>");
     }
 }

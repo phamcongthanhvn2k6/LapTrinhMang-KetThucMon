@@ -3,19 +3,22 @@ package com.qlsv.client.ui;
 import com.qlsv.client.UDPClient;
 import com.qlsv.model.CourseGrade;
 import com.qlsv.model.StudentTranscript;
+import com.qlsv.ui.ModernTableHelper;
+import com.qlsv.ui.UiTheme;
+import com.qlsv.ui.WrapLayout;
 import com.qlsv.util.ExcelExporter;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.File;
+import java.util.Set;
 
 /**
  * Hộp thoại Bảng điểm Tín chỉ chi tiết đa môn (tách bạch khỏi 3 môn Toán-Văn-Anh ở bảng SinhVien).
  */
 public class TranscriptDialog extends JDialog {
-
-    private static final Color PTIT_RED = new Color(200, 16, 46);
 
     private final UDPClient client;
     private final String studentId;
@@ -26,17 +29,17 @@ public class TranscriptDialog extends JDialog {
     private JLabel lblHeaderInfo;
     private DefaultTableModel model;
     private JTable table;
-    private JTextField txtProcScore = new JTextField(6);
-    private JTextField txtExamScore = new JTextField(6);
-    private JLabel lblSelectedCourse = new JLabel("Chọn 1 học phần để sửa điểm...");
+    private final JTextField txtProcScore = new JTextField(6);
+    private final JTextField txtExamScore = new JTextField(6);
+    private final JLabel lblSelectedCourse = new JLabel("Chọn 1 học phần để sửa điểm...");
 
     public TranscriptDialog(Frame owner, UDPClient client, String studentId, boolean canEdit, Runnable onUpdated) {
-        super(owner, "PHIẾU ĐIỂM HỌC TẬP TÍN CHỈ CHI TIẾT - " + studentId, true);
+        super(owner, "PHIẾU ĐIỂM HỌC TẬP TÍN CHỈ CHI TIẾT — " + studentId, true);
         this.client = client;
         this.studentId = studentId;
         this.canEdit = canEdit;
         this.onUpdated = onUpdated;
-        setSize(860, 560);
+        setSize(900, 560);
         setLocationRelativeTo(owner);
         initUI();
         loadTranscript();
@@ -44,19 +47,17 @@ public class TranscriptDialog extends JDialog {
 
     private void initUI() {
         setLayout(new BorderLayout(10, 10));
+        ((JPanel) getContentPane()).setBackground(UiTheme.BG_CANVAS);
+        ((JPanel) getContentPane()).setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        JPanel top = new JPanel(new BorderLayout(10, 4));
-        top.setBackground(new Color(248, 249, 252));
-        top.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        JPanel top = UiTheme.createCardPanel(10, 14);
+        top.setLayout(new BorderLayout(10, 4));
         lblHeaderInfo = new JLabel("Đang tải bảng điểm của " + studentId + "...");
-        lblHeaderInfo.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblHeaderInfo.setForeground(PTIT_RED);
+        lblHeaderInfo.setFont(UiTheme.FONT_SUBTITLE);
+        lblHeaderInfo.setForeground(UiTheme.PTIT_RED);
         top.add(lblHeaderInfo, BorderLayout.CENTER);
 
-        JButton btnExport = new JButton("Xuất Phiếu Điểm Excel");
-        btnExport.setBackground(new Color(25, 135, 84));
-        btnExport.setForeground(Color.WHITE);
-        btnExport.setFocusPainted(false);
+        JButton btnExport = UiTheme.successButton("Xuất Phiếu Điểm Excel");
         btnExport.addActionListener(e -> exportExcel());
         top.add(btnExport, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
@@ -66,31 +67,41 @@ public class TranscriptDialog extends JDialog {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         table = new JTable(model);
-        table.setRowHeight(28);
+        ModernTableHelper.styleTable(table);
+        ModernTableHelper.applyColumnWidths(table, 85, 250, 45, 80, 75, 80, 80, 65, 95);
+        ModernTableHelper.applySemanticRenderers(table, Set.of(0, 2, 3, 4, 5, 6, 7, 8), Set.of(5), Set.of(0), Set.of(6, 8));
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
                 int r = table.getSelectedRow();
-                lblSelectedCourse.setText(model.getValueAt(r, 0) + " - " + model.getValueAt(r, 1));
+                lblSelectedCourse.setText(model.getValueAt(r, 0) + " — " + model.getValueAt(r, 1));
                 txtProcScore.setText(String.valueOf(model.getValueAt(r, 3)));
                 txtExamScore.setText(String.valueOf(model.getValueAt(r, 4)));
             }
         });
-        add(new JScrollPane(table), BorderLayout.CENTER);
+
+        JScrollPane sp = new JScrollPane(table);
+        sp.getViewport().setBackground(Color.WHITE);
+        sp.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER_SUBTLE, 1, true));
+        add(sp, BorderLayout.CENTER);
 
         if (canEdit) {
-            JPanel editBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-            editBar.setBorder(BorderFactory.createTitledBorder("Cập nhật điểm học phần tín chỉ (Giảng viên / Admin)"));
+            JPanel editBar = UiTheme.createCardPanel(8, 12);
+            editBar.setLayout(new WrapLayout(FlowLayout.LEFT, 8, 4));
+            editBar.setBorder(UiTheme.createTitledCardBorder("Cập nhật điểm học phần tín chỉ (Giảng viên / Admin)", UiTheme.SLATE_BTN));
+
+            lblSelectedCourse.setFont(UiTheme.FONT_SMALL_BOLD);
+            lblSelectedCourse.setForeground(UiTheme.INFO);
+            UiTheme.styleField(txtProcScore, "0–10");
+            UiTheme.styleField(txtExamScore, "0–10");
+            txtExamScore.addActionListener(e -> saveCourseGrade());
+
             editBar.add(lblSelectedCourse);
-            editBar.add(new JLabel("Điểm quá trình:"));
+            editBar.add(new JLabel("Quá trình:"));
             editBar.add(txtProcScore);
-            editBar.add(new JLabel("Điểm thi CK:"));
+            editBar.add(new JLabel("Thi CK:"));
             editBar.add(txtExamScore);
 
-            JButton btnSave = new JButton("LƯU ĐIỂM HỌC PHẦN");
-            btnSave.setBackground(PTIT_RED);
-            btnSave.setForeground(Color.WHITE);
-            btnSave.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            btnSave.setFocusPainted(false);
+            JButton btnSave = UiTheme.primaryButton("LƯU ĐIỂM HỌC PHẦN");
             btnSave.addActionListener(e -> saveCourseGrade());
             editBar.add(btnSave);
             add(editBar, BorderLayout.SOUTH);
@@ -109,9 +120,7 @@ public class TranscriptDialog extends JDialog {
                     lblHeaderInfo.setText("Lỗi tải bảng điểm: " + err.getMessage());
                     return;
                 }
-                try {
-                    renderTranscript(get());
-                } catch (Exception ignored) {}
+                try { renderTranscript(get()); } catch (Exception ignored) {}
             }
         }.execute();
     }
@@ -123,7 +132,7 @@ public class TranscriptDialog extends JDialog {
             lblHeaderInfo.setText("Không có dữ liệu bảng điểm.");
             return;
         }
-        lblHeaderInfo.setText(String.format("%s (%s) | CPA Hệ 10: %.2f | CPA Hệ 4: %.2f | Tín chỉ đạt: %d/%d | Xếp loại: %s",
+        lblHeaderInfo.setText(String.format("%s (%s)  •  CPA Hệ 10: %.2f  •  CPA Hệ 4: %.2f  •  Tín chỉ đạt: %d/%d  •  %s",
                 t.getFullName(), t.getStudentId(), t.getCumulativeGpa10(), t.getCumulativeGpa4(),
                 t.getTotalCredits(), t.getRegisteredCredits(), t.getAcademicRank()));
         for (CourseGrade g : t.getGrades()) {

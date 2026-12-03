@@ -1,35 +1,24 @@
 package com.qlsv;
 
-import com.formdev.flatlaf.FlatLightLaf;
 import com.qlsv.client.ClientGUI;
+import com.qlsv.database.DatabaseManager;
 import com.qlsv.server.ServerGUI;
+import com.qlsv.ui.UiTheme;
+import com.qlsv.ui.WrapLayout;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * =================================================================================================
- * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
- * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 30%)
- * - CÔNG DỤNG FILE: Trung tâm Điều hành & Khởi chạy Hệ thống Phân tán (Main Entry Point & Demo Hub).
- *   Cho phép mở riêng lẻ hoặc mở song song cùng lúc 3 cửa sổ (Máy chủ RUDP + Phân hệ Giảng viên + Cổng Sinh viên)
- *   và tự động chia bố cục màn hình (Tiling Layout) phục vụ báo cáo đồ án trực quan.
- * - CHỨC NĂNG CÁC HÀM CHÍNH:
- *   + main() & showLauncher(): Khởi tạo giao diện FlatLaf và hiển thị bảng điều khiển trung tâm PTIT Demo Hub.
- *   + launchDemoParallelLayout(): Tự động bật và xếp song song 3 cửa sổ (Server bên trái, Giảng viên phải trên, Sinh viên phải dưới).
- *   + launchOrFocusServer(), launchStudentClient(), launchTeacherClient(): Khởi tạo hoặc đưa cửa sổ phân hệ lên tiền cảnh.
- *   + tileAllWindows(): Tính toán kích thước màn hình và chia tỷ lệ 42% (Server) - 58% (2 cửa sổ Client).
- *   + closeAllDemoWindows(): Đóng và giải phóng tài nguyên toàn bộ các cửa sổ con.
- * =================================================================================================
+ * Trung tâm Điều hành & Khởi chạy Hệ thống Phân tán PTIT (Demo Hub).
  */
 public class AppLauncher {
 
-    public static final Color PTIT_RED = new Color(200, 16, 46);       // #C8102E
-    public static final Color PTIT_DARK_RED = new Color(150, 10, 30);  // #960A1E
-    public static final Color PTIT_GOLD = new Color(255, 193, 7);
-    public static final Color PTIT_LIGHT_BG = new Color(248, 249, 250);
+    public static final Color PTIT_RED = UiTheme.PTIT_RED;
+    public static final Color PTIT_DARK_RED = UiTheme.PTIT_DARK_RED;
 
     private static JFrame launcherFrame = null;
     private static ServerGUI serverInstance = null;
@@ -39,13 +28,7 @@ public class AppLauncher {
     private static JLabel lblStatusInfo;
 
     public static void main(String[] args) {
-        try {
-            FlatLightLaf.setup();
-            UIManager.put("Component.focusWidth", 1);
-            UIManager.put("Button.arc", 8);
-            UIManager.put("Component.arc", 8);
-        } catch (Exception ignored) {}
-
+        UiTheme.setupLookAndFeel();
         SwingUtilities.invokeLater(AppLauncher::showLauncher);
     }
 
@@ -59,123 +42,148 @@ public class AppLauncher {
             return;
         }
 
-        launcherFrame = new JFrame("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG - TRUNG TÂM DEMO");
-        launcherFrame.setSize(650, 520);
+        UiTheme.setupLookAndFeel();
+        launcherFrame = new JFrame("PTIT — TRUNG TÂM ĐIỀU HÀNH HỆ THỐNG QLSV RUDP");
+        launcherFrame.setSize(760, 560);
+        launcherFrame.setMinimumSize(new Dimension(640, 480));
         launcherFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         launcherFrame.setLocationRelativeTo(null);
 
         JPanel mainPanel = new JPanel(new BorderLayout());
-        mainPanel.setBackground(Color.WHITE);
+        mainPanel.setBackground(UiTheme.BG_CANVAS);
 
-        // Header Banner PTIT Red
-        JPanel headerPanel = new JPanel(new BorderLayout());
+        // Header PTIT
+        JPanel headerPanel = new JPanel(new BorderLayout(8, 4));
         headerPanel.setBackground(PTIT_RED);
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        headerPanel.setBorder(new EmptyBorder(18, 24, 18, 24));
 
-        JLabel lblTitle = new JLabel("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG", SwingConstants.CENTER);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
+        JLabel lblTitle = new JLabel("HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblTitle.setForeground(Color.WHITE);
 
-        JLabel lblSub = new JLabel("TRUNG TÂM ĐIỀU HÀNH & TRÌNH DIỄN HỆ THỐNG PHÂN TÁN (DEMO HUB)", SwingConstants.CENTER);
-        lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblSub.setForeground(new Color(255, 230, 230));
+        JLabel lblSub = new JLabel("Hệ Thống Quản Lý Sinh Viên Phân Tán RUDP 2.0 & Mã Hóa DES/AES — Demo Hub");
+        lblSub.setFont(UiTheme.FONT_SMALL);
+        lblSub.setForeground(new Color(255, 228, 232));
 
-        JPanel headerBox = new JPanel(new GridLayout(2, 1, 4, 4));
+        JPanel headerBox = new JPanel(new GridLayout(2, 1, 2, 4));
         headerBox.setOpaque(false);
         headerBox.add(lblTitle);
         headerBox.add(lblSub);
         headerPanel.add(headerBox, BorderLayout.CENTER);
-
         mainPanel.add(headerPanel, BorderLayout.NORTH);
 
         // Content Body
-        JPanel contentPanel = new JPanel(new BorderLayout(12, 12));
-        contentPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
-        contentPanel.setBackground(Color.WHITE);
+        JPanel content = new JPanel(new BorderLayout(14, 14));
+        content.setOpaque(false);
+        content.setBorder(new EmptyBorder(18, 22, 14, 22));
 
-        JLabel lblPrompt = new JLabel("Chọn phân hệ muốn mở (Cửa sổ Launcher luôn duy trì sẵn sàng, không cần khởi động lại):", SwingConstants.CENTER);
-        lblPrompt.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblPrompt.setForeground(new Color(50, 50, 50));
-        contentPanel.add(lblPrompt, BorderLayout.NORTH);
+        // Hero card: Demo 3 cửa sổ song song
+        JPanel heroCard = UiTheme.createCardPanel(16, 18);
+        heroCard.setLayout(new BorderLayout(12, 8));
 
-        JPanel btnPanel = new JPanel(new GridLayout(4, 1, 10, 10));
-        btnPanel.setOpaque(false);
+        JPanel heroText = new JPanel(new GridLayout(2, 1, 2, 4));
+        heroText.setOpaque(false);
+        JLabel lblHeroTitle = new JLabel("Chế Độ Trình Diễn Song Song (Server + Giảng Viên + Sinh Viên)");
+        lblHeroTitle.setFont(UiTheme.FONT_SUBTITLE);
+        lblHeroTitle.setForeground(UiTheme.TEXT_PRIMARY);
+        JLabel lblHeroDesc = new JLabel("<html>Tự động mở và sắp xếp 3 cửa sổ (42% Server bên trái, 58% Client bên phải) theo luồng Đề tài 12.</html>");
+        lblHeroDesc.setFont(UiTheme.FONT_SMALL);
+        lblHeroDesc.setForeground(UiTheme.TEXT_MUTED);
+        heroText.add(lblHeroTitle);
+        heroText.add(lblHeroDesc);
 
-        // Button 1: DEMO Song Song
-        JButton btnParallel = new JButton("▶ 1. KHỞI CHẠY CHẾ ĐỘ DEMO BÁO CÁO (Song Song Server + Giảng Viên + Sinh Viên)");
+        JButton btnParallel = UiTheme.primaryButton("Khởi Chạy Demo 3 Cửa Sổ");
         btnParallel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnParallel.setBackground(PTIT_RED);
-        btnParallel.setForeground(Color.WHITE);
-        btnParallel.setFocusPainted(false);
-        btnParallel.setToolTipText("Tự động mở và chia đều màn hình 3 cửa sổ: Server, Giảng viên và Sinh viên");
         btnParallel.addActionListener(e -> launchDemoParallelLayout());
+        heroCard.add(heroText, BorderLayout.CENTER);
+        heroCard.add(btnParallel, BorderLayout.EAST);
 
-        // Button 2: Cổng Sinh Viên
-        JButton btnStudent = new JButton("▶ 2. Mở Cổng Thông Tin Sinh Viên (Tra Cứu Học Tập, Bảng Điểm & GPA)");
-        btnStudent.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnStudent.setBackground(new Color(0, 123, 255));
-        btnStudent.setForeground(Color.WHITE);
-        btnStudent.setFocusPainted(false);
-        btnStudent.addActionListener(e -> launchStudentClient());
+        // 3 Cards phân hệ độc lập
+        JPanel roleGrid = new JPanel(new GridLayout(1, 3, 12, 12));
+        roleGrid.setOpaque(false);
+        roleGrid.add(buildModuleCard(
+                "Cổng Sinh Viên",
+                "Bước 1 → Bước 2 → Tra cứu điểm Toán/Văn/Anh, CPA tín chỉ, Đăng ký học phần & Phúc khảo.",
+                "Mở Cổng Sinh Viên",
+                UiTheme.INFO,
+                e -> launchStudentClient()
+        ));
+        roleGrid.add(buildModuleCard(
+                "Phân Hệ Giảng Viên",
+                "Quản lý hồ sơ sinh viên, nhập điểm 3 môn mã hóa DES, Import/Export Excel & Duyệt phúc khảo.",
+                "Mở Phân Hệ GV",
+                UiTheme.SUCCESS,
+                e -> launchTeacherClient()
+        ));
+        roleGrid.add(buildModuleCard(
+                "Trung Tâm Máy Chủ",
+                "Khởi chạy cổng UDP, nhận cấu hình SQL từ Client, nhập khóa DES giải mã, IDS & Biểu đồ.",
+                "Mở Máy Chủ RUDP",
+                UiTheme.SLATE_BTN,
+                e -> launchOrFocusServer()
+        ));
 
-        // Button 3: Phân Hệ Giảng Viên
-        JButton btnTeacher = new JButton("▶ 3. Mở Phân Hệ Giảng Viên (Quản Lý Đào Tạo, Nhập Điểm & Excel)");
-        btnTeacher.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnTeacher.setBackground(new Color(40, 167, 69));
-        btnTeacher.setForeground(Color.WHITE);
-        btnTeacher.setFocusPainted(false);
-        btnTeacher.addActionListener(e -> launchTeacherClient());
+        content.add(heroCard, BorderLayout.NORTH);
+        content.add(roleGrid, BorderLayout.CENTER);
 
-        // Button 4: Máy Chủ Server
-        JButton btnServer = new JButton("▶ 4. Mở Trung Tâm Quản Trị Máy Chủ Server (RUDP & Database)");
-        btnServer.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnServer.setBackground(new Color(52, 58, 64));
-        btnServer.setForeground(Color.WHITE);
-        btnServer.setFocusPainted(false);
-        btnServer.addActionListener(e -> launchOrFocusServer());
-
-        btnPanel.add(btnParallel);
-        btnPanel.add(btnStudent);
-        btnPanel.add(btnTeacher);
-        btnPanel.add(btnServer);
-
-        contentPanel.add(btnPanel, BorderLayout.CENTER);
-
-        // Tiện ích phụ & Trạng thái
-        JPanel bottomContainer = new JPanel(new BorderLayout(8, 8));
-        bottomContainer.setOpaque(false);
-
-        JPanel utilityBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
-        utilityBar.setOpaque(false);
-
-        JButton btnTile = new JButton("Sắp Xếp Lại Cửa Sổ (Tile)");
-        btnTile.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        // Utility Row
+        JPanel utilRow = new JPanel(new WrapLayout(FlowLayout.CENTER, 10, 4));
+        utilRow.setOpaque(false);
+        JButton btnTile = UiTheme.outlineButton("Sắp Xếp Lại Cửa Sổ (Tile)");
         btnTile.addActionListener(e -> tileAllWindows());
-
-        JButton btnCloseAll = new JButton("Đóng Toàn Bộ Cửa Sổ Con");
-        btnCloseAll.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        JButton btnCloseAll = UiTheme.outlineButton("Đóng Toàn Bộ Cửa Sổ Con");
         btnCloseAll.addActionListener(e -> closeAllDemoWindows());
+        utilRow.add(btnTile);
+        utilRow.add(btnCloseAll);
+        content.add(utilRow, BorderLayout.SOUTH);
 
-        utilityBar.add(btnTile);
-        utilityBar.add(btnCloseAll);
+        mainPanel.add(content, BorderLayout.CENTER);
 
-        lblStatusInfo = new JLabel("● Máy chủ: Sẵn sàng  |  CSDL: Supabase Cloud (251 SV)  |  RUDP: Port 9876", SwingConstants.CENTER);
-        lblStatusInfo.setFont(new Font("Segoe UI", Font.ITALIC, 11));
-        lblStatusInfo.setForeground(new Color(100, 100, 100));
-
-        bottomContainer.add(utilityBar, BorderLayout.NORTH);
-        bottomContainer.add(lblStatusInfo, BorderLayout.SOUTH);
-        contentPanel.add(bottomContainer, BorderLayout.SOUTH);
-
-        mainPanel.add(contentPanel, BorderLayout.CENTER);
+        // Status Footer
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setBackground(UiTheme.BG_FOOTER_DARK);
+        footer.setBorder(new EmptyBorder(8, 16, 8, 16));
+        lblStatusInfo = new JLabel("● Máy chủ: Port 9876  |  CSDL: Chờ kết nối từ Bước 2 Client (hoặc Nạp DB Nhanh trên Server)");
+        lblStatusInfo.setFont(UiTheme.FONT_SMALL);
+        lblStatusInfo.setForeground(new Color(148, 226, 178));
+        footer.add(lblStatusInfo, BorderLayout.CENTER);
+        mainPanel.add(footer, BorderLayout.SOUTH);
 
         launcherFrame.add(mainPanel);
         launcherFrame.setVisible(true);
     }
 
-    /**
-     * Khởi chạy chế độ Demo song song: Server (trái) + Giảng viên (phải trên) + Sinh viên (phải dưới)
-     */
+    private static JPanel buildModuleCard(String title, String desc, String btnLabel, Color accent,
+                                          java.awt.event.ActionListener action) {
+        JPanel card = UiTheme.createCardPanel(14, 14);
+        card.setLayout(new BorderLayout(8, 10));
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(3, 1, 1, 1, accent),
+                new EmptyBorder(12, 14, 14, 14)
+        ));
+
+        JLabel lblTitle = new JLabel(title);
+        lblTitle.setFont(UiTheme.FONT_SUBTITLE);
+        lblTitle.setForeground(UiTheme.TEXT_PRIMARY);
+
+        JTextArea lblDesc = new JTextArea(desc);
+        lblDesc.setFont(UiTheme.FONT_SMALL);
+        lblDesc.setForeground(UiTheme.TEXT_MUTED);
+        lblDesc.setLineWrap(true);
+        lblDesc.setWrapStyleWord(true);
+        lblDesc.setEditable(false);
+        lblDesc.setOpaque(false);
+        lblDesc.setFocusable(false);
+
+        JButton btn = UiTheme.filledButton(btnLabel, accent, Color.WHITE);
+        btn.addActionListener(action);
+
+        card.add(lblTitle, BorderLayout.NORTH);
+        card.add(lblDesc, BorderLayout.CENTER);
+        card.add(btn, BorderLayout.SOUTH);
+        return card;
+    }
+
     public static void launchDemoParallelLayout() {
         SwingUtilities.invokeLater(() -> {
             launchOrFocusServer();
@@ -269,8 +277,12 @@ public class AppLauncher {
             int sw = bounds.width;
             int sh = bounds.height;
 
-            int leftW = (int) (sw * 0.42);
-            int rightW = sw - leftW;
+            int leftW = Math.max(540, (int) (sw * 0.42));
+            int rightW = Math.max(580, sw - leftW);
+            if (leftW + rightW > sw) {
+                leftW = (int) (sw * 0.44);
+                rightW = sw - leftW;
+            }
             int halfH = sh / 2;
 
             if (serverInstance != null && serverInstance.isDisplayable()) {
@@ -322,7 +334,10 @@ public class AppLauncher {
             int openCount = (serverInstance != null && serverInstance.isDisplayable() ? 1 : 0)
                     + (teacherClientInstance != null && teacherClientInstance.isDisplayable() ? 1 : 0)
                     + (studentClientInstance != null && studentClientInstance.isDisplayable() ? 1 : 0);
-            lblStatusInfo.setText(String.format("● Máy chủ RUDP: Port 9876  |  CSDL: Supabase Cloud  |  Đang mở: %d cửa sổ", openCount));
+            String dbSummary = DatabaseManager.getInstance().isConnected()
+                    ? DatabaseManager.getInstance().getConnectionSummary()
+                    : "Chưa kết nối (Bước 2)";
+            lblStatusInfo.setText(String.format("● Máy chủ RUDP: Port 9876  |  CSDL: %s  |  Đang mở: %d cửa sổ", dbSummary, openCount));
         }
     }
 }
