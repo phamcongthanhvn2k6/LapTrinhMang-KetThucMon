@@ -1,0 +1,36 @@
+# ====================================================================
+# MẪU CẤU HÌNH CƠ SỞ DỮ LIỆU - HỆ THỐNG QUẢN LÝ SINH VIÊN (ĐỀ TÀI 12 + PTIT)
+# Sao chép file này thành `db.properties` (không commit file chứa mật khẩu thật!)
+# ====================================================================
+
+# Chọn loại CSDL mặc định khi Admin bấm "Nạp cấu hình nhanh": h2 | sqlite | mysql | postgresql | sqlserver
+db.active=h2
+
+# 1. H2 Embedded (Khởi động ngay, không cần cài đặt)
+db.h2.database=qlsv_h2
+db.h2.username=sa
+db.h2.password=
+
+# 2. SQLite Embedded (File cơ sở dữ liệu qlsv_db.db)
+db.sqlite.database=qlsv_db
+
+# 3. PostgreSQL / Supabase Cloud Database
+db.postgresql.host=aws-0-ap-southeast-1.pooler.supabase.com
+db.postgresql.port=6543
+db.postgresql.database=postgres
+db.postgresql.username=postgres.your-project-id
+db.postgresql.password=CHANGE_ME
+
+# 4. MySQL Server (Localhost / Docker Compose mặc định)
+db.mysql.host=localhost
+db.mysql.port=3306
+db.mysql.database=student_db
+db.mysql.username=root
+db.mysql.password=rootpassword
+
+# 5. Microsoft SQL Server
+db.sqlserver.host=localhost
+db.sqlserver.port=1433
+db.sqlserver.database=student_db
+db.sqlserver.username=sa
+db.sqlserver.password=YourStrongPassword123

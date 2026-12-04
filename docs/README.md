@@ -1,35 +1,32 @@
-# 📚 TÀI LIỆU DỰ ÁN QUẢN LÝ SINH VIÊN (UDP & BẢO MẬT MÃ HÓA CSDL SQL)
+# 📚 TÀI LIỆU DỰ ÁN QUẢN LÝ SINH VIÊN (UDP/RUDP & MÃ HÓA CSDL SQL)
 ## 🎓 HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG (PTIT)
-**Đề Tài 12**: Hệ Thống Quản Lý Sinh Viên Truyền Bảng Mạng UDP & Bảo Mật Mã Hóa CSDL SQL
+**Đề Tài 12 + Mở Rộng PTIT**: Hệ Thống Quản Lý Sinh Viên & Đào Tạo Tín Chỉ Qua Mạng RUDP 2.0, Mã Hóa DES/AES-256-GCM & Lưu Trữ SQL Đa Hệ Quản Trị
 
 ---
 
-## 📌 MỤC LỤC TÀI LIỆU SYSTEM DOCUMENTATION
-
-Tài liệu thiết kế chi tiết hệ thống và **cơ chế bảo vệ giao diện/logic phân quyền Giảng viên vs Học sinh** được lưu trữ tại thư mục `docs/`:
+## 📌 MỤC LỤC TÀI LIỆU (`docs/`)
 
 | Tệp tài liệu | Nội dung chính |
 | :--- | :--- |
-| 🏗️ [**01_CAU_TRUC_DU_AN.md**](./01_CAU_TRUC_DU_AN.md) | Cấu trúc thư mục nguồn, kiến trúc Client-Server UDP, luồng truyền nhận gói tin, lớp mã hóa AES/DES và các gói tin phân quyền. |
-| 🗄️ [**02_SO_DO_ERD.md**](./02_SO_DO_ERD.md) | Sơ đồ ERD mở rộng (Khoa, LopHoc, SinhVien, MonHoc, BangDiem, TaiKhoan Phân Quyền, LichSuAudit), thuộc tính, khóa chính/ngoại và các trường mã hóa. |
-| 👨‍🎓 [**03_CHUC_NANG_HOC_SINH.md**](./03_CHUC_NANG_HOC_SINH.md) | Giao diện Chế độ Học sinh an toàn (Chỉ xem/Tra cứu), khóa toàn bộ các nút sửa/xóa/cấu hình CSDL để đảm bảo an toàn điểm số. |
-| 👩‍🏫 [**04_CHUC_NANG_GIANG_VIEN_USER.md**](./04_CHUC_NANG_GIANG_VIEN_USER.md) | **Giao diện & Logic bảo vệ phân quyền Giảng viên**: Nút xác thực mật khẩu Role Badge, mở khóa Form nhập điểm, kích hoạt nút Xóa, mở Tab Cấu hình CSDL. |
-| 🛡️ [**05_CHUC_NANG_ADMIN.md**](./05_CHUC_NANG_ADMIN.md) | Chi tiết phân hệ Server GUI Admin: Phân quyền người dùng RBAC, Sao lưu & Khôi phục CSDL SQL (.sql backup), Xoay khóa mã hóa (Key Rotation), Xuất Log Traffic UDP và Biểu đồ JFreeChart. |
+| 🏗️ [**01_CAU_TRUC_DU_AN.md**](./01_CAU_TRUC_DU_AN.md) | Kiến trúc phân tầng 4 lớp, gói `com.qlsv.ui` Design System, handler Server, DAO chuyên biệt & tập lệnh `PacketType`. |
+| 🗄️ [**02_SO_DO_ERD.md**](./02_SO_DO_ERD.md) | Sơ đồ ERD 8 bảng SQL đồng nhất (`SinhVien`, `MonHoc`, `BangDiem`, `TaiKhoan`, `LichSuAudit`, `PhucKhaoDiem`, `TaiLieuMonHoc`, `CauHinhHeThong`). |
+| 👨‍🎓 [**03_CHUC_NANG_HOC_SINH.md**](./03_CHUC_NANG_HOC_SINH.md) | Phân hệ Cổng Thông Tin Sinh Viên (`StudentPortalPanel`), bảo vệ Anti-IDOR, ĐTB 3 môn & Tín chỉ, Phúc khảo, Tải đề cương RUDP. |
+| 👩‍🏫 [**04_CHUC_NANG_GIANG_VIEN_USER.md**](./04_CHUC_NANG_GIANG_VIEN_USER.md) | Phân hệ Giảng viên (`TeacherWorkspacePanel`), quy trình 3 bước Wizard, công thức Đề tài 12 vs Tín chỉ, Excel & Hội đồng Phúc khảo. |
+| 🛡️ [**05_CHUC_NANG_ADMIN.md**](./05_CHUC_NANG_ADMIN.md) | Phân hệ Trung tâm Máy chủ (`ServerGUI`, `ServerDataInspectionPanel`, `ChaosAndIdsPanel`, `StatsChartPanel`), mở khóa DES/AES, IDS & Benchmark. |
+| 📘 [**BAO_CAO_DO_AN_KET_THUC_MON.md**](./BAO_CAO_DO_AN_KET_THUC_MON.md) | Báo cáo đồ án 4 Chương (cập nhật theo luồng Đề tài 12 & bộ ảnh mới). |
+| 🎯 [**CAM_NANG_BAO_VE_NHOM_2.md**](./CAM_NANG_BAO_VE_NHOM_2.md) | Kịch bản demo 3 cửa sổ & bộ câu hỏi vấn đáp nhóm 2. |
 
 ---
 
-## 🔒 BẢNG MA TRẬN BẢO VỆ PHÂN QUYỀN GIAO DIỆN (ROLE-BASED ACCESS CONTROL)
+## 🔒 MA TRẬN PHÂN QUYỀN RBAC TRÊN SERVER & CLIENT
 
-| Chức năng giao diện / Thao tác | 👨‍🎓 Chế độ Học sinh (Student Mode) | 👩‍🏫 Quyền Giảng viên (Teacher Mode) |
-| :--- | :---: | :---: |
-| **Xác thực Mật khẩu Đăng nhập** | Không yêu cầu (Truy cập an toàn chỉ xem) | **Bắt buộc nhập mật khẩu (Default: `ptit123`)** |
-| **Tra cứu & Tìm kiếm từ khóa** | ✅ ĐƯỢC PHÉP | ✅ ĐƯỢC PHÉP |
-| **Lọc danh sách theo Học lực** | ✅ ĐƯỢC PHÉP | ✅ ĐƯỢC PHÉP |
-| **Xem thanh Thống kê Min/Max/Avg**| ✅ ĐƯỢC PHÉP | ✅ ĐƯỢC PHÉP |
-| **Form Nhập / Cập nhật Điểm thi** | 🚫 **BỊ ẨN HOÀN TOÀN** | ✅ **MỞ KHÓA THAO TÁC** |
-| **Double-click dòng JTable để sửa** | 🚫 **BỊ KHÓA** | ✅ **MỞ KHÓA TỰ ĐỘNG ĐỔ FORM** |
-| **Nút Xóa dòng Sinh viên chọn** | 🚫 **VÔ HIỆU HÓA (DISABLED)** | ✅ **KÍCH HOẠT THỰC THI** |
-| **Tab Cấu hình Kết nối & CSDL** | 🚫 **BỊ ẨN HOÀN TOÀN** | ✅ **MỞ KHÓA TAB CẤU HÌNH** |
+Mọi thao tác trên dữ liệu sau khi hoàn tất Bước 1 (`PING`) & Bước 2 (`CONNECT_DB`) đều yêu cầu đăng nhập phiên hợp lệ qua `AuthDialog` (`PBKDF2WithHmacSHA256 + 16-byte Salt`):
 
----
-*Tài liệu được biên soạn tự động và đồng bộ trực tiếp với mã nguồn dự án `LapTrinhMang-KetThucMon`.*
+| Chức năng / Thao tác | `HOCSINH` (Sinh viên) | `GIANGVIEN` (Giảng viên) | `ADMIN` (Phòng Giáo Vụ) |
+| :--- | :---: | :---: | :---: |
+| **Bước 1 (`PING`) & Bước 2 (`CONNECT_DB`)** | ✅ Trước đăng nhập | ✅ Trước đăng nhập | ✅ Trước đăng nhập |
+| **Tra cứu hồ sơ cá nhân & Tín chỉ** | ✅ Chỉ đúng `MaSV` mình (`Anti-IDOR`) | ✅ Toàn danh sách | ✅ Toàn danh sách |
+| **Nhập/Sửa/Xóa điểm 3 môn Đề tài 12** | 🚫 Bị chặn trên Server | ✅ Khi sổ điểm chưa khóa | ✅ Toàn quyền |
+| **Import/Export Excel & Chấm điểm Tín chỉ** | 🚫 Chỉ xuất phiếu cá nhân | ✅ Đầy đủ | ✅ Đầy đủ |
+| **Gửi phúc khảo / Đăng ký tín chỉ / Tải đề cương** | ✅ Đúng `MaSV` mình | ✅ Duyệt phúc khảo & Đăng đề cương | ✅ Toàn quyền |
+| **Khóa sổ điểm / Xoay khóa / Audit Log** | 🚫 Bị chặn | ⚠️ Xem Audit / Phát Push | ✅ Toàn quyền |

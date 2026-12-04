@@ -8,29 +8,30 @@
 
 | STT | Mục Đích Sử Dụng | Thông Số Nhập Chính Xác | Ghi Chú Khi Thao Tác Trước Giảng Viên |
 | :-: | :--- | :--- | :--- |
-| **1** | **Khóa Giải Mã CSDL DES trên Server (Tab 1)** | **`QLSV_KEY`** *(Đúng 8 bytes)* | • Lúc mới bật app: Dữ liệu bị phong tỏa màu đỏ.<br>• Thử nhập sai **`QLSV_KEi`** hoặc **`QLSV_KEX`** -> Bắt lỗi `BadPaddingException` & khóa kín.<br>• Nhập đúng **`QLSV_KEY`** -> Mở khóa toàn bộ Server & bắn `UDP Push` mở khóa Client. |
+| **1** | **Khóa Giải Mã CSDL DES trên Server (Tab 1)** | **`QLSV_KEY`** *(Đúng 8 bytes UTF-8)* | • Lúc mới bật app: Dữ liệu bị phong tỏa tại card khóa ngay trung tâm màn hình.<br>• Thử nhập sai khóa (VD: **`WRONGKEY`**) -> Bắt lỗi `BadPaddingException` & khóa kín.<br>• Nhập đúng **`QLSV_KEY`** -> Mở khóa toàn bộ Server & phát `UDP Push` (`CRYPTO_RESTORED`) tới Client. |
 | **2** | **Tài Khoản Quản Trị Viên (Admin)** | User: **`admin`**<br>Pass: **`admin123`** | Toàn quyền cao nhất: Mở khóa sổ điểm học kỳ, Xoay khóa mật mã `DES <-> AES-256-GCM`. |
-| **3** | **Tài Khoản Giảng Viên (Teacher)** | User: **`giangvien`**<br>Pass: **`ptit123`** | Chấm/sửa/xóa điểm, chấm từng môn trong Phiếu báo điểm, xét duyệt Phúc khảo 2 chiều, phát hành Đề cương, Nhập/Xuất Excel. |
-| **4** | **Tài Khoản Sinh Viên (Student)** | User: **`SV001`** *(hoặc `SV002`..`SV250`)*<br>Pass: **`ptit123`** | Khi đăng nhập `SV001`, hệ thống kích hoạt **`Anti-IDOR`**: khóa ô tìm kiếm Mã SV, chỉ cho xem điểm và gửi phúc khảo/đăng ký tín chỉ của chính `SV001`. |
-| **5** | **Mã Ủy Quyền Đăng Ký Giảng Viên Mới** | **`PTIT-GV-2025`** | Nhập ở ô *"Mã cấp quyền GV"* khi demo Tab 2 (`Đăng ký tài khoản mới`) với vai trò `GIANGVIEN`. |
-| **6** | **Cổng Mạng RUDP & Cloud DB** | • RUDP Server Port: **`9876`**<br>• Supabase Pooler Port: **`6543`** | Tự động chuyển sang `H2 Embedded` (`Auto-Fallback`) nếu phòng thi mất kết nối Internet. |
+| **3** | **Tài Khoản Giảng Viên (Teacher)** | User: **`giangvien`**<br>Pass: **`ptit123`** | Chấm/sửa/xóa điểm 3 môn Toán-Văn-Anh, chấm điểm tín chỉ, duyệt Phúc khảo 2 chiều, đăng Đề cương, Nhập/Xuất Excel. |
+| **4** | **Tài Khoản Sinh Viên (Student)** | User: **`student`** *(hoặc tự đăng ký bằng `MaSV` tồn tại)*<br>Pass: **`ptit123`** | Khi đăng nhập `student` (`SV001`), hệ thống kích hoạt **`Anti-IDOR`**: khóa ô tìm kiếm Mã SV, chỉ cho xem điểm và gửi phúc khảo/đăng ký tín chỉ của chính `SV001`. |
+| **5** | **Mã Ủy Quyền Đăng Ký Giảng Viên Mới** | **`PTIT-GV-2025`** | Nhập ở ô *"Mã mời Giảng viên"* khi demo Tab 2 (`Đăng ký tài khoản mới`) với vai trò `GIANGVIEN`. |
+| **6** | **Cổng Mạng RUDP & Kết nối SQL** | • RUDP Server Port: **`9876`**<br>• SQL ở Bước 2 Client (`H2` / `MySQL` / `SQL Server` / `PostgreSQL` / `SQLite`) | Server **không tự kết nối DB khi khởi chạy**; chờ Client gửi cấu hình SQL qua gói `CONNECT_DB` ở Bước 2 (hoặc Admin bấm nút tùy chọn **`Nạp DB Nhanh`**). |
 
 ---
 
 ## 2. KỊCH BẢN DEMO 12 PHÚT & CÂU HỎI VẤN ĐÁP THEO TỪNG THÀNH VIÊN
 
 ### 👑 Thành viên 1 (Nhóm Trưởng - 30%): Phạm Công Thành (`N24DTCN079`)
-* **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java` (Tab 1, Stress Benchmark & Tab 4), `AppLauncher.java`.
+* **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java`, `ServerDataInspectionPanel.java`, `UiTheme.java`, `WrapLayout.java`, `AppLauncher.java`.
 * **Thao tác bấm Demo (2.5 phút):**
-  1. Chạy `run.bat` -> Bấm nút **1 (`KHỞI CHẠY CHẾ ĐỘ DEMO BÁO CÁO - 3 Cửa Sổ`)**.
-  2. Trên **Tab 1 Server**: Chỉ cho thầy thấy màn hình đang khóa đỏ (chưa nhập khóa DES). Gõ thử khóa sai `QLSV_KEi` -> Báo lỗi `BadPaddingException`. Gõ khóa đúng **`QLSV_KEY`** -> Bấm `Áp Dụng Khóa & Giải Mã` -> Hiển thị 251 bản ghi (4 cột bản mã Base64 + cột Họ tên giải mã).
-  3. Bấm nút tím **`Xoay Khóa & Tái Mã Hóa CSDL (DES <-> AES-256)`** -> Bản mã chuyển sang `GCM:...` (AES-256-GCM). Bấm **`Sao Lưu Snapshot`** để xuất file JSON có chữ ký `HMAC-SHA256`.
-  4. Chuyển sang **Tab 2 Server**: Bấm **`Đo Kiểm Chịu Tải RUDP (50 Gói)`** để chứng minh thông lượng đa luồng (`ThreadPoolExecutor 20 workers`) và thử nút **`Tạm Dừng Server`** -> chứng minh sự kiện `SERVER_STOPPED` đóng băng ngay lập tức các cửa sổ Client.
+  1. Chạy `gradle runLauncher` -> Bấm nút **`Khởi Chạy Demo 3 Cửa Sổ`** (hệ thống mở Server 42% trái, Giảng viên + Sinh viên 58% phải; cả 2 Client dừng tại **Bước 1 `PING`**, Server chưa kết nối DB ngầm).
+  2. Trên Client: Nhập `127.0.0.1` + cổng `9876` -> bấm `KẾT NỐI MÁY CHỦ (PING UDP)` qua Bước 2 -> chọn `H2_EMBEDDED` / `MYSQL` / `SQL_SERVER` / `POSTGRESQL` -> bấm `GỬI CẤU HÌNH & KẾT NỐI SQL` (`CONNECT_DB`).
+  3. Trên **Tab 1 Server**: Chỉ cho thầy thấy card khóa trung tâm (chưa nhập khóa DES). Thử nhập khóa sai `WRONGKEY` -> Báo lỗi `BadPaddingException`. Nhập khóa đúng **`QLSV_KEY`** -> Bấm `Mở Khóa & Giải Mã Ngay` -> Bấm **`Nạp 10 SV Mẫu`** (nếu DB trống) -> Hiển thị bản mã Base64 + Họ tên giải mã + ĐTB.
+  4. Bấm **`Xoay Khóa (DES <-> AES-256)`** -> Bản mã chuyển sang `GCM:...` (`AES-256-GCM`). Bấm **`Sao Lưu Snapshot`** xuất file JSON kèm chữ ký `HMAC-SHA256`.
+  5. Chuyển sang **Tab 2 Server**: Bấm **`Đo Chịu Tải (50 Gói)`** và thử nút **`TẠM DỪNG SERVER`** -> chứng minh sự kiện `SERVER_STOPPED` cập nhật trạng thái các Client.
 * **Câu hỏi vấn đáp trọng tâm:**
   - *Hỏi:* **Làm sao RUDP chống mất gói và chống ghi trùng CSDL khi rớt gói ACK?**
-    - *Đáp:* Dùng `Stop-and-Wait ARQ` (`UDPClient.java` dòng 424): gán `sequenceNum`, đặt `setSoTimeout(2200)`, truyền lại tối đa 3 lần với `Exponential Backoff (150ms * attempt)`. Server có `responseCache` (`LinkedHashMap` LRU 500 `packetId` trong `UDPServer.java` dòng 72) nên nếu gói ghi truyền lại lần 2 do rớt ACK, Server trả ngay kết quả đã cache chứ không insert/update CSDL lần 2.
-  - *Hỏi:* **Tại sao đổi 1 ký tự cuối từ `QLSV_KEY` sang `QLSV_KEX` trong DES thông thường vẫn giải mã được nhưng hệ thống của em lại chặn được?**
-    - *Đáp:* Chuẩn DES 56-bit cổ điển bỏ qua bit thấp nhất (LSB) của mỗi byte làm bit chẵn lẻ (`'Y'=0x59` và `'X'=0x58` chỉ khác bit LSB). Em đã khắc phục trong hàm `deriveStrictEightByteKeyMaterial()` (`DESEncryption.java` dòng 23) để mọi sự thay đổi dù chỉ 1 bit đều làm thay đổi toàn bộ 8 byte khóa.
+    - *Đáp:* Dùng `Stop-and-Wait ARQ` (`UDPClient.java`): gán `sequenceNum`, đặt timeout mặc định `2200ms` (riêng `CONNECT_DB` dùng `18s` khớp HikariCP `15s`), truyền lại tối đa 3 lần với `Exponential Backoff`. Server có `responseCache` (`LinkedHashMap` LRU 500 `packetId` trong `UDPServer.java`) nên nếu gói ghi truyền lại do rớt ACK, Server trả ngay kết quả đã cache chứ không ghi trùng CSDL.
+  - *Hỏi:* **DES trong hệ thống có tuân thủ chuẩn gốc không? Có giải mã được bằng công cụ ngoài không?**
+    - *Đáp:* Có. `DESEncryption.java` dùng chuẩn JCE `DES/ECB/PKCS5Padding` + `Base64` với đúng 8 bytes UTF-8 nhập từ UI Server (không hash hay XOR khóa tùy biến), nên ciphertext lưu dưới SQL tương thích 100% với mọi công cụ DES chuẩn bên ngoài. Khi thử khóa sai có padding không khớp, JCE ném `BadPaddingException` và Server giữ nguyên trạng thái khóa an toàn.
 
 ---
 
@@ -54,18 +55,18 @@
   1. Mở **Tab 3 Client (`Cài Đặt Hệ Thống`)**: Giới thiệu kết nối `HikariCP Connection Pool` (tối đa 15 kết nối song song) tới `Supabase Cloud PostgreSQL` trên AWS Singapore.
   2. Mở **Tab 2 Client (`Quản Lý Đào Tạo`)**: Bấm chuyển trang `Sau >`, `Cuối >>`, đổi kích thước trang `20 -> 50 SV/Trang` và gõ tìm kiếm `SV015` hoặc `Nguyễn`.
 * **Câu hỏi vấn đáp trọng tâm:**
-  - *Hỏi:* **Nếu đang chạy mà đứt mạng tới Supabase Cloud hoặc đang nhập 100 sinh viên mà dòng thứ 50 bị lỗi thì CSDL xử lý thế nào?**
-    - *Đáp:* Khi mất mạng Cloud, hàm `DatabaseManager.connect()` (dòng 61) tự động bắt ngoại lệ và kích hoạt `Auto-Fallback` chuyển sang `H2 Embedded` nội bộ. Khi nhập hàng loạt hoặc xoay khóa, `StudentDAO.saveStudentBatch()` (dòng 123) dùng **1 Connection duy nhất** với `conn.setAutoCommit(false)`; nếu dòng thứ 50 lỗi sẽ gọi `conn.rollback()` hoàn tác toàn bộ, đảm bảo tính toàn vẹn ACID.
+  - *Hỏi:* **Nếu Client truyền cấu hình SQL ở Bước 2 bị sai hoặc đang nhập 100 sinh viên mà dòng thứ 50 bị lỗi thì CSDL xử lý thế nào?**
+    - *Đáp:* Khi Client gửi `CONNECT_DB` từ Bước 2 (`allowFallbackToH2 = false`), `DatabaseManager.connect()` ném lỗi chi tiết về Client chứ **không tự fallback ngầm sang H2** để tránh báo kết nối giả (chỉ nút `Nạp DB Nhanh` thủ công trên Server mới bật fallback H2 khi offline). Khi nhập hàng loạt hoặc xoay khóa, `StudentDAO.saveStudentBatch()` dùng **1 Connection duy nhất** với `conn.setAutoCommit(false)`; nếu dòng thứ 50 lỗi sẽ gọi `conn.rollback()` hoàn tác toàn bộ, đảm bảo tính toàn vẹn ACID.
 
 ---
 
 ### 📊 Thành viên 4 (12% | Điểm đóng góp 9.0/10): Cao Thành Long (`N24DTCN050`)
-* **File code sở hữu:** `StudentResult.java`, `CourseGrade.java`, `StudentTranscript.java`, `TranscriptDAO.java`, Phân hệ Giảng viên (Tab 2 `ClientGUI.java`).
+* **File code sở hữu:** `StudentResult.java`, `CourseGrade.java`, `StudentTranscript.java`, `TranscriptDAO.java`, Phân hệ Giảng viên (`TeacherWorkspacePanel.java`).
 * **Thao tác bấm Demo (2 phút):**
   1. Đăng nhập tài khoản Giảng viên (`giangvien / ptit123`).
-  2. Chọn `SV001`, nhập thử **Chuyên cần = `4.0`**, Giữa kỳ = `9.0`, Thi = `9.0` -> Bấm **`LƯU ĐIỂM SINH VIÊN`** -> Chứng minh quy chế **Cấm thi (`CC < 5.0` -> Điểm chữ F, GPA = 0.0)**. Sửa lại điểm `9.0, 8.5, 9.0` -> Lưu lại.
-  3. Double-click vào `SV001` mở **`Bảng Điểm Môn Học`** -> Bấm **`Chấm / Sửa Điểm Môn Đang Chọn`** để sửa điểm riêng môn `INT1310`.
-  4. Bấm nút cam **`Học Bổng & Cảnh Báo`** để xem danh sách lọc tự động Học bổng KKHT (`100% - 120%`) và Cảnh báo học vụ.
+  2. Nhập `SV001`, Điểm **Toán = `9.0`, Văn = `8.0`, Tiếng Anh = `7.0`** -> Bấm **`GỬI SERVER (MÃ HÓA DES & TÍNH ĐTB)`** -> Server mã hóa DES, đọc lại từ SQL, giải mã và trả về `ĐTB = 8.00` (chuẩn Đề tài 12).
+  3. Chọn `SV001` mở **`Bảng Điểm Tín Chỉ SV`** (`BangDiem` với công thức `10% CC + 20% GK + 70% CK`, xét Cấm thi `CC < 5.0` và Điểm liệt `Thi < 4.0`) -> Sửa điểm riêng môn `INT1310`.
+  4. Bấm nút **`Học Bổng & Cảnh Báo`** để xem danh sách lọc tự động Học bổng KKHT (`100% - 120%`) và Cảnh báo học vụ.
 * **Câu hỏi vấn đáp trọng tâm:**
   - *Hỏi:* **Sự khác nhau giữa Tín chỉ đăng ký và Tín chỉ tích lũy trong `StudentTranscript.java` là gì?**
     - *Đáp:* Trong `StudentTranscript.recalculateGpa()` (dòng 42), `registeredCredits` là tổng số tín chỉ tất cả các môn đã học (dùng làm mẫu số tính GPA học kỳ), còn `totalCredits` (tín chỉ tích lũy) chỉ cộng các môn có `g.isPassed() == true` (không bị điểm F do Cấm thi hay Điểm liệt cuối kỳ `< 4.0`).
@@ -88,12 +89,12 @@
 ---
 
 ### 🔐 Thành viên 6 (7% | Điểm đóng góp 8.0/10): Dương Trung Dũng (`N24DTCN017`)
-* **File code sở hữu:** `AccountDAO.java`, `PasswordHasher.java`, `UserAccount.java`.
+* **File code sở hữu:** `AccountDAO.java`, `PasswordHasher.java`, `UserAccount.java`, `AuthDialog.java`.
 * **Thao tác bấm Demo (1.5 phút):**
-  1. Trên Client, bấm nút **`Tài Khoản & Vai Trò ▼`** -> Chọn **`Đăng Ký Tài Khoản Mới (SHA-256 + 16B Salt)...`**.
-  2. Chọn vai trò `GIANGVIEN`, thử nhập sai mã cấp quyền -> Bị chặn. Chọn lại `HOCSINH` (hoặc nhập đúng mã `PTIT-GV-2025`), đăng ký tài khoản mới.
-  3. Qua **Tab 1 Server**, bấm nút xanh ngọc **`Bảng Tài Khoản (SHA-256 + Salt)`** -> Chỉ rõ cột `Salt (Base64)` và `Bản Băm SHA-256`.
+  1. Trên Client, bấm nút **`Đăng Nhập / Đăng Ký`** -> Chọn Tab **`2. Đăng Ký Mới`**.
+  2. Chọn vai trò `GIANGVIEN`, thử nhập sai mã cấp quyền -> Bị chặn. Chọn lại `HOCSINH` (nhập đúng `MaSV` tồn tại trong `SinhVien`) hoặc nhập đúng mã `PTIT-GV-2025`, đăng ký tài khoản mới.
+  3. Qua **Tab 1 Server**, bấm nút xanh ngọc **`Bảng Tài Khoản (PBKDF2 + Salt)`** -> Chỉ rõ cột `Salt (Base64)` và `Bản Băm PBKDF2-HMAC-SHA256`.
 * **Câu hỏi vấn đáp trọng tâm:**
-  - *Hỏi:* **Tại sao phải dùng thêm Salt 16 bytes khi băm mật khẩu SHA-256?**
-    - *Đáp:* Trong `PasswordHasher.java`, mỗi tài khoản khi tạo hoặc đổi mật khẩu đều sinh `16 bytes SecureRandom Salt` riêng biệt để dù 2 người đặt cùng mật khẩu `ptit123` thì chuỗi Hash trong CSDL vẫn khác nhau hoàn toàn, chống tấn công từ điển và Rainbow Table.
+  - *Hỏi:* **Tại sao phải dùng thêm Salt 16 bytes khi băm mật khẩu PBKDF2WithHmacSHA256?**
+    - *Đáp:* Trong `PasswordHasher.java`, mỗi tài khoản khi tạo hoặc đổi mật khẩu đều sinh `16 bytes SecureRandom Salt` riêng biệt kết hợp `PBKDF2WithHmacSHA256` (31.000 vòng) để dù 2 người đặt cùng mật khẩu thì chuỗi Hash trong CSDL vẫn khác nhau hoàn toàn, chống tấn công từ điển, Rainbow Table và Brute-Force.
 

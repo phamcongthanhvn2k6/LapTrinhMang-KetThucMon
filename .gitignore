@@ -1,5 +1,12 @@
 target/
+.gradle/
+build/
 *.mv.db
+*.trace.db
+*.db
+*.log
+db.properties
+.agent-state/
 .DS_Store
 .idea/
 *.iml

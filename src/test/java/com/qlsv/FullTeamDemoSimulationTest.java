@@ -144,16 +144,16 @@ public class FullTeamDemoSimulationTest {
             StudentResult origSv001 = DatabaseManager.getInstance().getStudentDecrypted("SV001");
             StudentData updateSv001 = new StudentData("SV001", origSv001.getFullName(), 9.0, 8.5, 9.0);
             StudentResult updatedRes = teacherClient.sendStudentData(updateSv001);
-            verify(updatedRes != null && Math.abs(updatedRes.getAverageScore() - 8.90) < 0.01 && updatedRes.isScholarshipEligible(),
-                    "Bước 4.1: Giảng viên chấm điểm SV001 (CC=9.0, GK=8.5, CK=9.0 -> ĐTB=8.90, GPA=3.7, Đạt Học bổng KKHT)");
+            verify(updatedRes != null && Math.abs(updatedRes.getAverageScore() - 8.83) < 0.01 && updatedRes.isScholarshipEligible(),
+                    "Bước 4.1: Giảng viên chấm điểm SV001 (Toán=9.0, Văn=8.5, Anh=9.0 -> ĐTB=8.83, GPA=3.7, Đạt Học bổng KKHT)");
 
             StudentTranscript tAfterCourseEdit = teacherClient.updateCourseGrade("SV001", "INT1310", 8.5, 9.0);
             verify(tAfterCourseEdit != null && tAfterCourseEdit.getCumulativeGpa4() > 0,
-                    "Bước 4.2: Chấm điểm riêng môn Cơ Sở Dữ Liệu SQL (INT1310) trong Phiếu báo điểm mà không làm lệch điểm môn chính INT1339");
+                    "Bước 4.2: Chấm điểm riêng môn Cơ Sở Dữ Liệu SQL (INT1310) trong Phiếu báo điểm mà không làm lệch điểm 3 môn Đề tài 12");
 
             // Khôi phục điểm gốc của SV001 để giữ nguyên trạng thái CSDL sạch
             teacherClient.sendStudentData(new StudentData("SV001", origSv001.getFullName(),
-                    origSv001.getScoreCC(), origSv001.getScoreGK(), origSv001.getScoreCK()));
+                    origSv001.getScoreMath(), origSv001.getScoreLiterature(), origSv001.getScoreEnglish()));
 
             // =========================================================================
             // 5. THÀNH VIÊN 5 (13%): NGUYỄN DUY QUANG NHẬT (N24DTCN119)

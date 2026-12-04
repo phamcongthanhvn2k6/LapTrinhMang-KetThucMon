@@ -3,6 +3,9 @@ package com.qlsv.client;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.qlsv.database.dao.AuditDAO;
+import com.qlsv.model.GradeAppeal;
+import com.qlsv.model.PageRequest;
+import com.qlsv.model.PageResult;
 import com.qlsv.model.SqlConfig;
 import com.qlsv.model.StudentData;
 import com.qlsv.model.StudentResult;
@@ -16,8 +19,14 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -26,18 +35,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * [NHÓM 2 - ĐỒ ÁN KẾT THÚC HỌC PHẦN LẬP TRÌNH MẠNG - PTIT]
  * - THÀNH VIÊN PHỤ TRÁCH: PHẠM CÔNG THÀNH (Mã SV: N24DTCN079 - Nhóm Trưởng - Tỷ trọng: 30%)
  * - CÔNG DỤNG FILE: Trình khách giao thức mạng tin cậy RUDP 2.0 (Reliable UDP Client Engine).
- *   Cung cấp API giao tiếp mạng cho giao diện ClientGUI với cơ chế tự động truyền lại khi mất gói (Stop-and-Wait ARQ),
- *   xác thực chữ ký HMAC-SHA256 hai chiều, luồng lắng nghe thông báo đẩy Full-Duplex UDP Server-Push và truyền tệp phân mảnh.
- * - CHỨC NĂNG CÁC HÀM CHÍNH:
- *   + startPushListener() & subscribePushNotifications(): Mở cổng UDP động (Ephemeral Port) trên Daemon Thread để nhận
- *     gói PUSH_EVENT thời gian thực từ Server (đã xác thực chữ ký HMAC-SHA256).
- *   + sendAndReceiveWithRetry(UDPPacket req, int maxAttempts): Lõi giao thức Stop-and-Wait ARQ:
- *       Gán SequenceNum tăng dần, đính kèm Session Token, ký HMAC-SHA256, đặt Timeout 2200ms, lọc bỏ các gói ACK đến trễ
- *       của Sequence cũ và tự động truyền lại tối đa 3 lần kèm giãn cách Exponential Backoff (150ms * attempt).
- *   + downloadCourseMaterialChunked(): Tải từng mảnh (Chunk 240 bytes) của đề cương học phần qua RUDP, ghép chuỗi
- *     và đối chiếu mã băm toàn vẹn SHA-256 Checksum.
- *   + login(), registerAccount(), changePassword(), sendStudentData(), getStudentsPage(), getDetailedTranscript(),
- *     updateCourseGrade(), submitGradeAppeal(), resolveGradeAppeal(), registerSemesterCredits(): Các hàm RPC qua RUDP.
+ *   Hỗ trợ Stop-and-Wait ARQ, HMAC-SHA256, Full-Duplex UDP Server-Push và Chunking tự động
+ *   khi gửi/nhận payload vượt quá ngưỡng MTU/datagram 55KB.
  * =================================================================================================
  */
 public class UDPClient implements AutoCloseable {
@@ -46,9 +45,15 @@ public class UDPClient implements AutoCloseable {
         void onPushReceived(String message, String payload);
     }
 
+    public interface ChunkProgressListener {
+        void onChunkReceived(int chunkIndex, int totalChunks, String sha256Checksum);
+    }
+
     private static final Gson gson = new Gson();
-    private static final int TIMEOUT_MS = 2200; // 2.2s timeout per attempt
-    private static final int MAX_RETRIES = 3;   // RUDP 3 retries with backoff
+    private static final int TIMEOUT_MS = 2200;
+    private static final int MAX_RETRIES = 3;
+    private static final int TRANSPORT_CHUNK_THRESHOLD = 55_000;
+    private static final int TRANSPORT_CHUNK_CHAR_SIZE = 36_000;
 
     private final String serverHost;
     private final int serverPort;
@@ -66,6 +71,8 @@ public class UDPClient implements AutoCloseable {
     private String sessionToken = null;
     private UserAccount currentUser = null;
     private volatile boolean gradebookLocked = false;
+    private volatile boolean serverDbConnected = false;
+    private volatile String serverDbSummary = "Chưa kết nối";
 
     public UDPClient(String serverHost, int serverPort) throws Exception {
         this.serverHost = serverHost;
@@ -77,7 +84,7 @@ public class UDPClient implements AutoCloseable {
 
     private void startPushListener() {
         try {
-            this.pushSocket = new DatagramSocket(0); // Ephemeral local push port
+            this.pushSocket = new DatagramSocket(0);
             this.runningPush = true;
             this.pushListenerThread = new Thread(() -> {
                 byte[] buf = new byte[65507];
@@ -88,7 +95,7 @@ public class UDPClient implements AutoCloseable {
                         UDPPacket pkt = UDPPacket.fromBytes(dp.getData(), dp.getLength());
                         if (pkt != null && pkt.getType() == PacketType.PUSH_EVENT) {
                             if (!pkt.verifyIntegrity() || !pkt.isReplayValid()) {
-                                System.err.println("[RUDP Client Security] Chặn gói PUSH_EVENT giả mạo (Sai chữ ký HMAC-SHA256 hoặc Replay)!");
+                                System.err.println("[RUDP Client Security] Chặn gói PUSH_EVENT giả mạo!");
                                 continue;
                             }
                             String msg = pkt.getMessage() != null ? pkt.getMessage() : "";
@@ -154,6 +161,14 @@ public class UDPClient implements AutoCloseable {
         return gradebookLocked;
     }
 
+    public boolean isServerDbConnected() {
+        return serverDbConnected;
+    }
+
+    public String getServerDbSummary() {
+        return serverDbSummary;
+    }
+
     public void logout() {
         this.sessionToken = null;
         this.currentUser = null;
@@ -161,9 +176,15 @@ public class UDPClient implements AutoCloseable {
 
     public boolean pingServer() throws Exception {
         UDPPacket ping = UDPPacket.createPing();
-        UDPPacket response = sendAndReceiveWithRetry(ping, 2);
-        if (response != null && response.getType() == PacketType.PONG) {
-            subscribePushNotifications("SV001");
+        UDPPacket response = sendAndReceiveWithRetry(ping, 1);
+        if (response != null && response.getType() == PacketType.PONG && response.isSuccess()) {
+            String p = response.getPayload();
+            if (p != null && p.contains("|")) {
+                String[] parts = p.split("\\|", 2);
+                this.serverDbConnected = Boolean.parseBoolean(parts[0]);
+                this.serverDbSummary = parts.length > 1 && !parts[1].isEmpty() ? parts[1] : "Chưa kết nối";
+            }
+            subscribePushNotifications(currentUser != null ? currentUser.getStudentId() : "");
             return true;
         }
         return false;
@@ -172,17 +193,17 @@ public class UDPClient implements AutoCloseable {
     public UserAccount login(String username, String password) throws Exception {
         UDPPacket req = UDPPacket.createLogin(username, password);
         UDPPacket res = sendAndReceiveWithRetry(req, MAX_RETRIES);
-
         if (res == null) {
             throw new Exception("Không nhận được phản hồi đăng nhập từ Server!");
         }
-
         if (!res.isSuccess()) {
             throw new Exception(res.getMessage());
         }
-
         this.sessionToken = res.getToken();
         this.currentUser = gson.fromJson(res.getPayload(), UserAccount.class);
+        if (this.currentUser != null && this.currentUser.getStudentId() != null) {
+            subscribePushNotifications(this.currentUser.getStudentId());
+        }
         return this.currentUser;
     }
 
@@ -241,27 +262,31 @@ public class UDPClient implements AutoCloseable {
     public UDPPacket connectDatabase(SqlConfig config) throws Exception {
         String jsonPayload = gson.toJson(config);
         UDPPacket request = UDPPacket.createConnectDb(jsonPayload);
-        return sendAndReceiveWithRetry(request, MAX_RETRIES);
+        // Khớp timeout khởi tạo HikariCP (15s) + 3s dự phòng để tránh retry trùng khi kết nối SQL từ xa
+        UDPPacket resp = sendAndReceiveWithRetry(request, 1, 18_000);
+        if (resp != null && resp.isSuccess()) {
+            this.serverDbConnected = true;
+            this.serverDbSummary = config.getDbType() + " (" + config.getHost() + ":" + config.getPort() + "/" + config.getDatabaseName() + ")";
+        } else {
+            this.serverDbConnected = false;
+        }
+        return resp;
     }
 
     public StudentResult sendStudentData(StudentData student) throws Exception {
         String jsonPayload = gson.toJson(student);
         UDPPacket request = UDPPacket.createAddStudent(jsonPayload, sessionToken);
         UDPPacket response = sendAndReceiveWithRetry(request, MAX_RETRIES);
-
         if (response == null) {
             throw new Exception("Không nhận được phản hồi từ Server!");
         }
-
         if (!response.isSuccess()) {
             throw new Exception(response.getMessage());
         }
-
         if (response.getType() == PacketType.STUDENT_RESULT) {
             return gson.fromJson(response.getPayload(), StudentResult.class);
-        } else {
-            throw new Exception("Nhận phản hồi không mong muốn: " + response.getType());
         }
+        throw new Exception("Nhận phản hồi không mong muốn: " + response.getType());
     }
 
     public List<StudentResult> searchStudents(String query) throws Exception {
@@ -283,12 +308,12 @@ public class UDPClient implements AutoCloseable {
         return response != null && response.isSuccess();
     }
 
-    public com.qlsv.model.PageResult<StudentResult> getStudentsPage(int page, int pageSize, String query) throws Exception {
-        com.qlsv.model.PageRequest req = new com.qlsv.model.PageRequest(page, pageSize, query);
+    public PageResult<StudentResult> getStudentsPage(int page, int pageSize, String query) throws Exception {
+        PageRequest req = new PageRequest(page, pageSize, query);
         UDPPacket request = UDPPacket.createGetPageRequest(req, sessionToken);
         UDPPacket response = sendAndReceiveWithRetry(request, MAX_RETRIES);
         if (response != null && response.isSuccess()) {
-            Type pageType = new TypeToken<com.qlsv.model.PageResult<StudentResult>>() {}.getType();
+            Type pageType = new TypeToken<PageResult<StudentResult>>() {}.getType();
             return gson.fromJson(response.getPayload(), pageType);
         }
         throw new Exception(response != null ? response.getMessage() : "Lỗi tải danh sách phân trang từ Server!");
@@ -331,23 +356,23 @@ public class UDPClient implements AutoCloseable {
         throw new Exception(response != null ? response.getMessage() : "Lỗi gửi đơn phúc khảo");
     }
 
-    public List<com.qlsv.model.GradeAppeal> getGradeAppeals() throws Exception {
+    public List<GradeAppeal> getGradeAppeals() throws Exception {
         UDPPacket request = UDPPacket.createGetGradeAppeals(sessionToken);
         UDPPacket response = sendAndReceiveWithRetry(request, MAX_RETRIES);
         if (response != null && response.isSuccess()) {
-            Type listType = new TypeToken<List<com.qlsv.model.GradeAppeal>>() {}.getType();
+            Type listType = new TypeToken<List<GradeAppeal>>() {}.getType();
             return gson.fromJson(response.getPayload(), listType);
         }
         return Collections.emptyList();
     }
 
-    public List<com.qlsv.model.GradeAppeal> resolveGradeAppeal(int appealId, boolean approved,
-                                                               double newProcScore, double newExamScore,
-                                                               String teacherNote) throws Exception {
+    public List<GradeAppeal> resolveGradeAppeal(int appealId, boolean approved,
+                                                double newProcScore, double newExamScore,
+                                                String teacherNote) throws Exception {
         UDPPacket request = UDPPacket.createResolveGradeAppeal(appealId, approved, newProcScore, newExamScore, teacherNote, sessionToken);
         UDPPacket response = sendAndReceiveWithRetry(request, MAX_RETRIES);
         if (response != null && response.isSuccess()) {
-            Type listType = new TypeToken<List<com.qlsv.model.GradeAppeal>>() {}.getType();
+            Type listType = new TypeToken<List<GradeAppeal>>() {}.getType();
             return gson.fromJson(response.getPayload(), listType);
         }
         throw new Exception(response != null ? response.getMessage() : "Lỗi xét duyệt phúc khảo");
@@ -371,14 +396,6 @@ public class UDPClient implements AutoCloseable {
         throw new Exception(response != null ? response.getMessage() : "Lỗi tải lên đề cương học phần");
     }
 
-    public interface ChunkProgressListener {
-        void onChunkReceived(int chunkIndex, int totalChunks, String sha256Checksum);
-    }
-
-    /**
-     * Tải tệp đề cương học phần phân mảnh qua giao thức RUDP (Chunked Datagram Streaming)
-     * kèm kiểm tra mã băm toàn vẹn SHA-256 Checksum.
-     */
     public String downloadCourseMaterialChunked(String courseCode, ChunkProgressListener progressListener) throws Exception {
         UDPPacket firstReq = UDPPacket.createDownloadCourseMaterial(courseCode, 0, sessionToken);
         UDPPacket firstResp = sendAndReceiveWithRetry(firstReq, MAX_RETRIES);
@@ -408,10 +425,9 @@ public class UDPClient implements AutoCloseable {
         }
 
         String finalContent = reassembled.toString();
-        // Kiểm tra toàn vẹn SHA-256 Checksum sau khi ghép đủ các mảnh UDP
         if (!expectedSha256.isEmpty()) {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(finalContent.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(finalContent.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder();
             for (byte b : digest) {
                 sb.append(String.format("%02x", b));
@@ -438,10 +454,14 @@ public class UDPClient implements AutoCloseable {
     }
 
     private synchronized UDPPacket sendAndReceiveWithRetry(UDPPacket request, int maxAttempts) throws Exception {
+        return sendAndReceiveWithRetry(request, maxAttempts, TIMEOUT_MS);
+    }
+
+    private synchronized UDPPacket sendAndReceiveWithRetry(UDPPacket request, int maxAttempts, int timeoutMs) throws Exception {
         if (socket == null || socket.isClosed()) {
             socket = new DatagramSocket();
-            socket.setSoTimeout(TIMEOUT_MS);
         }
+        socket.setSoTimeout(timeoutMs);
 
         request.setSequenceNum(sequenceCounter.getAndIncrement());
         if (sessionToken != null && request.getToken() == null) {
@@ -449,9 +469,49 @@ public class UDPClient implements AutoCloseable {
         }
 
         InetAddress address = InetAddress.getByName(serverHost);
-        byte[] sendData = request.toBytes();
-        DatagramPacket sendPacket = new DatagramPacket(sendData, sendData.length, address, serverPort);
+        byte[] fullBytes = request.toBytes();
 
+        try {
+            // Nếu gói tin gửi đi > 55KB (vd: IMPORT_EXCEL lớn), phân mảnh ở tầng truyền tải
+            if (fullBytes.length > TRANSPORT_CHUNK_THRESHOLD) {
+                return sendLargeRequestChunked(fullBytes, address, maxAttempts);
+            }
+
+            DatagramPacket sendPacket = new DatagramPacket(fullBytes, fullBytes.length, address, serverPort);
+            return executeArqLoop(sendPacket, request.getSequenceNum(), address, maxAttempts);
+        } finally {
+            try {
+                if (socket != null && !socket.isClosed()) {
+                    socket.setSoTimeout(TIMEOUT_MS);
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private UDPPacket sendLargeRequestChunked(byte[] fullBytes, InetAddress address, int maxAttempts) throws Exception {
+        String b64 = Base64.getEncoder().encodeToString(fullBytes);
+        int totalChunks = (int) Math.ceil((double) b64.length() / TRANSPORT_CHUNK_CHAR_SIZE);
+        String transferId = UUID.randomUUID().toString();
+
+        for (int i = 0; i < totalChunks; i++) {
+            int start = i * TRANSPORT_CHUNK_CHAR_SIZE;
+            int end = Math.min(b64.length(), start + TRANSPORT_CHUNK_CHAR_SIZE);
+            UDPPacket frame = UDPPacket.createChunkFrame(transferId, i, totalChunks, b64.substring(start, end));
+            frame.setSequenceNum(sequenceCounter.getAndIncrement());
+            if (sessionToken != null) {
+                frame.setToken(sessionToken);
+            }
+            byte[] frameBytes = frame.toBytes();
+            DatagramPacket dp = new DatagramPacket(frameBytes, frameBytes.length, address, serverPort);
+            UDPPacket resp = executeArqLoop(dp, frame.getSequenceNum(), address, maxAttempts);
+            if (i == totalChunks - 1) {
+                return resp;
+            }
+        }
+        throw new Exception("Không thể gửi gói tin phân mảnh!");
+    }
+
+    private UDPPacket executeArqLoop(DatagramPacket sendPacket, int expectedAckSeq, InetAddress address, int maxAttempts) throws Exception {
         Exception lastException = null;
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             long startNs = System.nanoTime();
@@ -459,7 +519,7 @@ public class UDPClient implements AutoCloseable {
                 totalPacketsSent.incrementAndGet();
                 socket.send(sendPacket);
 
-                // Lọc bỏ các gói tin UDP phản hồi đến trễ của SequenceNum cũ và xác thực HMAC-SHA256 chiều về
+                Map<String, String[]> chunkAssemblies = new HashMap<>();
                 while (true) {
                     byte[] receiveData = new byte[65507];
                     DatagramPacket receivePacket = new DatagramPacket(receiveData, receiveData.length);
@@ -469,12 +529,41 @@ public class UDPClient implements AutoCloseable {
                         continue;
                     }
                     if (!resp.verifyIntegrity() || !resp.isReplayValid()) {
-                        System.err.println("[RUDP Client Security] Bỏ qua gói phản hồi Server không hợp lệ chữ ký HMAC-SHA256!");
+                        System.err.println("[RUDP Client Security] Bỏ qua gói phản hồi Server không hợp lệ HMAC-SHA256!");
                         continue;
                     }
-                    if (resp.getAckNum() > 0 && resp.getAckNum() != request.getSequenceNum()) {
-                        System.out.println(String.format("[RUDP Client] Bỏ qua gói phản hồi trễ Ack#%d (Đang chờ Seq#%d)",
-                                resp.getAckNum(), request.getSequenceNum()));
+                    if (resp.getAckNum() > 0 && resp.getAckNum() != expectedAckSeq) {
+                        continue;
+                    }
+                    if (resp.getType() == PacketType.CHUNK_FRAME) {
+                        String tId = resp.getMessage() != null ? resp.getMessage() : "default";
+                        int total = Math.max(1, resp.getTotalChunks());
+                        int idx = resp.getChunkIndex();
+                        String[] arr = chunkAssemblies.computeIfAbsent(tId, k -> new String[total]);
+                        if (idx < 0 || idx >= arr.length) {
+                            continue;
+                        }
+                        arr[idx] = resp.getPayload() != null ? resp.getPayload() : "";
+                        boolean ready = true;
+                        for (String s : arr) {
+                            if (s == null) {
+                                ready = false;
+                                break;
+                            }
+                        }
+                        if (!ready) {
+                            continue;
+                        }
+                        chunkAssemblies.remove(tId);
+                        StringBuilder b64 = new StringBuilder();
+                        for (String s : arr) b64.append(s);
+                        byte[] innerBytes = Base64.getDecoder().decode(b64.toString());
+                        UDPPacket assembled = UDPPacket.fromBytes(innerBytes, innerBytes.length);
+                        if (assembled != null && assembled.verifyIntegrity() && assembled.isReplayValid()) {
+                            long elapsedMs = Math.max(1, (System.nanoTime() - startNs) / 1_000_000L);
+                            lastRttMs.set(elapsedMs);
+                            return assembled;
+                        }
                         continue;
                     }
                     long elapsedMs = Math.max(1, (System.nanoTime() - startNs) / 1_000_000L);
@@ -484,8 +573,6 @@ public class UDPClient implements AutoCloseable {
             } catch (SocketTimeoutException ste) {
                 lastException = ste;
                 totalRetransmissions.incrementAndGet();
-                System.out.println(String.format("[RUDP Client] Gói #%d Timeout lần %d/%d, đang truyền lại (ARQ Retransmitting)...",
-                        request.getSequenceNum(), attempt, maxAttempts));
                 try {
                     Thread.sleep(150L * attempt);
                 } catch (InterruptedException ignored) {}

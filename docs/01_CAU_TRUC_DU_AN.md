@@ -1,76 +1,43 @@
 # CẤU TRÚC DỰ ÁN & KIẾN TRÚC HỆ THỐNG PHÂN TÁN RUDP 2.0
 ## HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG (PTIT)
-**Dự án**: Hệ Thống Quản Lý Đào Tạo Tín Chỉ & Sinh Viên Qua Mạng RUDP 2.0 & Bảo Mật Đa Lớp (DES / AES-256-GCM + HMAC-SHA256 + Supabase Cloud)
 
 ---
 
-## 1. CẤU TRÚC THƯ MỤC MÃ NGUỒN CHUẨN KIẾN TRÚC 4 TẦNG (4-TIER CLEAN ARCHITECTURE)
+## 1. CẤU TRÚC THƯ MỤC MÃ NGUỒN PHÂN TẦNG
 
 ```
 LapTrinhMang-KetThucMon/
-├── pom.xml                                  # Cấu hình Maven (FlatLaf, JFreeChart, HikariCP, PostgreSQL/H2, Apache POI)
-├── run.bat                                  # Script tự động giải phóng cổng 9876 & khởi chạy nhanh trên Windows
-├── rebuild_and_run.bat                      # Script biên dịch sạch (clean package) và khởi chạy bản mới nhất
-├── database.sql                             # Script SQL khởi tạo CSDL Supabase PostgreSQL & 251 sinh viên mẫu
-├── db.properties                            # Cấu hình kết nối Cloud Database Pooler (Supabase PostgreSQL / H2)
-├── docs/                                    # Tài liệu đặc tả kiến trúc & hướng dẫn bảo vệ đồ án
-│   ├── 01_CAU_TRUC_DU_AN.md                 # Cấu trúc dự án & Giao thức RUDP 2.0
-│   ├── 02_SO_DO_ERD.md                      # Sơ đồ thực thể ERD & Bảo mật CSDL
-│   ├── 03_CHUC_NANG_HOC_SINH.md             # Phân hệ Cổng Thông Tin Sinh Viên (Student Portal)
-│   ├── 04_CHUC_NANG_GIANG_VIEN_USER.md      # Phân hệ Giảng Viên & Quản Lý Đào Tạo Tín Chỉ
-│   └── 05_CHUC_NANG_ADMIN.md                # Phân hệ Trung Tâm Máy Chủ RUDP, Thanh Tra Audit & Chaos Lab
+├── build.gradle & pom.xml                   # Cấu hình Gradle / Maven (JDK 17+, FlatLaf 3.4.1, JFreeChart, HikariCP, POI, H2/MySQL/MSSQL/Postgres/SQLite, JUnit 5)
+├── db.properties.example                    # Mẫu cấu hình đa CSDL (file db.properties thật nằm trong .gitignore)
+├── docker-compose.yml & init.sql            # Khởi tạo MySQL 8.0 đồng bộ schema
+├── database.sql                             # Script SQL khởi tạo toàn bộ 8 bảng CSDL
+├── start.md                                 # Hướng dẫn chạy nhanh & kịch bản demo chi tiết
+├── AGENTS.md & CONTEXT.md                   # Đặc tả kiến trúc, luồng Đề tài 12 & bất biến bảo mật
+├── screenshots/                             # Bộ 12 ảnh chụp giao diện thực tế (sinh bởi gradle captureScreenshots)
 └── src/main/java/com/qlsv/
-    ├── AppLauncher.java                     # Trung tâm điều hành Demo Hub (Chế độ 3 cửa sổ song song 1-Click)
-    ├── model/                               # Tầng Thực thể & Quy chế Học vụ (Domain Models)
-    │   ├── StudentData.java                 # Dữ liệu điểm thành phần đầu vào (10% CC, 20% GK, 70% CK)
-    │   ├── StudentResult.java               # Động cơ tính điểm tín chỉ, xét Cấm thi, Điểm liệt, Học bổng KKHT
-    │   ├── CourseGrade.java                 # Điểm chi tiết từng học phần tín chỉ
-    │   ├── StudentTranscript.java           # Hồ sơ bảng điểm tích lũy cá nhân
-    │   ├── PageRequest.java & PageResult.java # Phân trang dữ liệu qua mạng UDP (20/50/100 SV/gói)
-    │   ├── SqlConfig.java                   # Cấu hình đa hệ quản trị CSDL
-    │   └── UserAccount.java                 # Tài khoản người dùng & Phân quyền RBAC
-    ├── security/                            # Tầng Bảo mật Đa lớp (Defense-in-Depth Security)
-    │   ├── SecurityManager.java             # Dual-Cipher Engine (DES + AES-256-GCM) & Ký số HMAC-SHA256
-    │   ├── AESEncryption.java               # Mã hóa xác thực hiện đại AES-256-GCM (12-byte IV, 128-bit Auth Tag)
-    │   ├── DESEncryption.java               # Mã hóa đối xứng DES chuẩn đề bài
-    │   └── PasswordHasher.java              # Băm mật khẩu một chiều SHA-256 + Salt ngẫu nhiên
-    ├── database/                            # Tầng Truy cập Dữ liệu & Connection Pool (Persistence Layer)
-    │   ├── ConnectionPool.java              # Quản lý kết nối HikariCP hiệu năng cao tới Supabase Cloud
-    │   ├── DatabaseConfigLoader.java        # Trình nạp cấu hình CSDL tự động kèm cơ chế Fallback H2
-    │   ├── DatabaseManager.java             # Facade điều phối giao dịch CSDL
-    │   └── dao/                             # Các lớp Data Access Object chuyên biệt
-    │       ├── StudentDAO.java              # Truy vấn phân trang, mã hóa/giải mã điểm sinh viên
-    │       ├── TranscriptDAO.java           # Quản lý bảng điểm môn học chi tiết
-    │       ├── SubjectDAO.java              # Danh mục học phần tín chỉ PTIT
-    │       ├── AccountDAO.java              # Xác thực tài khoản Giảng viên, Admin, Sinh viên
-    │       └── AuditDAO.java                # Lưu vết Thanh tra biến động điểm số bất biến (OldScore -> NewScore)
-    ├── network/                             # Tầng Giao thức Mạng Tin cậy RUDP 2.0
-    │   ├── UDPPacket.java                   # Gói tin RUDP tích hợp nén GZIP, chữ ký HMAC-SHA256 & Anti-Replay
-    │   └── PacketType.java                  # Tập lệnh giao thức RUDP 2.0 (Request/Response & Server-Push)
-    ├── server/                              # Phân hệ Máy chủ Trung tâm
-    │   ├── UDPServer.java                   # Máy chủ RUDP đa luồng (20 Workers), Chaos Simulator & Push Engine
-    │   ├── SessionManager.java              # Quản lý phiên Token, Chống Brute-force (Khóa 60s) & Khóa sổ điểm
-    │   └── ServerGUI.java                   # Giao diện Giám sát Mã hóa, Thanh tra Điểm & Phòng Thí Nghiệm Mạng
-    └── client/                              # Phân hệ Máy trạm Đào tạo & Sinh viên
-        ├── UDPClient.java                   # RUDP Client với ARQ Retransmit, Đo RTT (ms) & Async Push Listener
-        └── ClientGUI.java                   # Giao diện Cổng Sinh Viên & Quản Lý Đào Tạo Tín Chỉ
+    ├── AppLauncher.java                     # Demo Hub & Tiling Layout (Server 42% trái, GV + SV 58% phải)
+    ├── ui/                                  # Design System Swing dùng chung (UiTheme, WrapLayout, ModernTableHelper, StepIndicatorBar)
+    ├── model/                               # Domain Models (StudentData, StudentResult, CourseGrade, StudentTranscript, GradeAppeal, SqlConfig, UserAccount, PageRequest, PageResult)
+    ├── security/                            # SecurityManager, DESEncryption (DES/ECB/PKCS5Padding 8-byte), AESEncryption (AES-256-GCM), PasswordHasher (PBKDF2WithHmacSHA256 + 16B Salt)
+    ├── database/                            # ConnectionPool (HikariCP), DatabaseConfigLoader, DatabaseManager + 8 DAO trong database/dao/ (Student, Transcript, Subject, Account, Audit, Appeal, Material, Config)
+    ├── network/                             # UDPPacket (11-field HMAC-SHA256 + GZIP > 512B + Anti-Replay), PacketType
+    ├── util/                                # InputValidator, ExcelExporter, ExcelImporter (không phụ thuộc Swing)
+    ├── server/                              # UDPServer, SessionManager, ServerGUI (<450 dòng) + server/handler/ (Auth, Student, Academic) + server/ui/ (ServerDataInspectionPanel, ServerCryptoDialogs, ChaosAndIdsPanel, StatsChartPanel)
+    └── client/                              # UDPClient (ARQ + CHUNK_FRAME + Server-Push), ClientGUI (CardLayout 3 bước) + client/ui/ (ConnectServerPanel, DbConfigPanel, AuthDialog, StudentPortalPanel, StudentPortalDialogs, TeacherWorkspacePanel, TeacherActionsHelper, SystemAdminPanel & các Dialog)
 ```
 
 ---
 
-## 2. TẬP LỆNH GIAO THỨC MẠNG RUDP 2.0 (`PacketType`)
+## 2. LUỒNG 3 BƯỚC ĐỀ TÀI 12 & TẬP LỆNH `PacketType`
 
-| PacketType | Hướng truyền | Cơ chế Bảo mật & Chức năng chi tiết |
+| PacketType | Hướng truyền | Vai trò & Bảo mật |
 | :--- | :--- | :--- |
-| `PING` / `PONG` | Hai chiều | Kiểm tra kết nối (Heartbeat) và đo độ trễ khứ hồi `RTT (ms)`. |
-| `LOGIN` / `LOGIN_RESPONSE` | Hai chiều | Xác thực tài khoản kèm cơ chế **Rate-Limiting** (Khóa 60s nếu sai 5 lần). |
-| `GET_STUDENTS_PAGE` | Client ➔ Server | Tải danh sách sinh viên phân trang (`LIMIT / OFFSET`) nén GZIP qua UDP. |
-| `ADD_STUDENT` / `UPDATE_STUDENT` | Client ➔ Server | Thêm/Sửa điểm học phần (Kiểm tra quyền RBAC, trạng thái Khóa sổ điểm & ghi vết `OldScore -> NewScore`). |
-| `DELETE_STUDENT` | Client ➔ Server | Xóa hồ sơ sinh viên (Chỉ mở cho Giảng viên/Admin khi sổ điểm chưa khóa). |
-| `GET_TRANSCRIPT` | Client ➔ Server | Truy xuất phiếu báo điểm tín chỉ cá nhân cho Cổng Thông Tin Sinh Viên. |
-| `IMPORT_EXCEL` | Client ➔ Server | Nhập điểm hàng loạt từ tệp Excel `.xlsx` theo giao dịch Batch SQL. |
-| `PUSH_SUBSCRIBE` | Client ➔ Server | Đăng ký cổng lắng nghe bất đồng bộ nhận thông báo đẩy từ Server. |
-| `PUSH_EVENT` | Server ➔ Client | **Full-Duplex Server-Push**: Tự động đẩy điểm mới & thông báo xuống mọi Client đang mở theo thời gian thực. |
-| `TOGGLE_GRADE_LOCK` | Client ➔ Server | Phòng Giáo vụ / Admin khóa hoặc mở khóa sổ điểm học kỳ. |
-| `BROADCAST_ANNOUNCEMENT` | Client ➔ Server | Phát thông báo đào tạo toàn trường qua kênh UDP Push. |
-| `GET_AUDIT_LOGS` | Client ➔ Server | Truy xuất nhật ký thanh tra an ninh và lịch sử sửa điểm. |
+| `PING` / `PONG` | Client ➔ Server | **Bước 1:** Kiểm tra kết nối UDP (timeout `2200ms`), trả kèm trạng thái DB hiện tại của Server. |
+| `CONNECT_DB` / `DB_STATUS` | Client ➔ Server | **Bước 2:** Client gửi `SqlConfig` lên Server tạo `ConnectionPool` + `createTablesIfNotExists()`. |
+| `LOGIN` / `REGISTER_ACCOUNT` / `CHANGE_PASSWORD` | Client ➔ Server | Xác thực `PBKDF2WithHmacSHA256 + 16B Salt`, chống Brute-Force (khóa 60s khi sai 5 lần), xóa trắng hash/salt trước khi trả về. |
+| `ADD_STUDENT` / `UPDATE_STUDENT` / `GET_STUDENTS_PAGE` / `GET_ALL_STUDENTS` / `DELETE_STUDENT` | Client ➔ Server | **Bước 3 & 4:** Nhập 3 môn **Toán, Văn, Tiếng Anh**; Server kiểm tra `ensureDesKeyUnlocked()`, mã hóa DES lưu SQL rồi đọc ngược lại giải mã tính `(Toán + Văn + Anh)/3.0`. Hỗ trợ phân mảnh `CHUNK_FRAME` khi > 55KB. |
+| `GET_TRANSCRIPT` / `UPDATE_COURSE_GRADE` / `REGISTER_CREDITS` | Client ➔ Server | Mở rộng PTIT: Phiếu điểm tín chỉ `BangDiem` (`10% CC + 20% GK + 70% CK`) và đăng ký tín chỉ (`10–14/22 TC`). |
+| `SUBMIT_GRADE_APPEAL` / `GET_GRADE_APPEALS` / `RESOLVE_GRADE_APPEAL` | Hai chiều | Phúc khảo 2 chiều lưu bền vững SQL (`PhucKhaoDiem`). |
+| `UPLOAD_COURSE_MATERIAL` / `DOWNLOAD_COURSE_MATERIAL` / `MATERIAL_CHUNK` | Hai chiều | Lưu & tải phân mảnh đề cương học phần (`TaiLieuMonHoc`) kèm SHA-256. |
+| `TOGGLE_GRADE_LOCK` / `BROADCAST_ANNOUNCEMENT` / `GET_AUDIT_LOGS` | Client ➔ Server | Khóa/mở khóa sổ điểm (`CauHinhHeThong`), phát thông báo và xem `LichSuAudit`. |
+| `PUSH_SUBSCRIBE` / `PUSH_EVENT` | Server ➔ Client | Full-Duplex Server-Push đồng bộ trạng thái (`GRADE_UPDATED`, `CRYPTO_RESTORED`, `KEY_ROTATION`, `GRADE_LOCK`, `SERVER_STOPPED`). |

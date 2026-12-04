@@ -89,16 +89,25 @@ public class AuditDAO {
             ps.setString(4, cleanIp);
             ps.executeUpdate();
         } catch (Exception e) {
-            // Tự động khởi tạo bảng LichSuAudit nếu trên Cloud DB chưa có hoặc bị thiếu cột
+            // Tự động khởi tạo bảng LichSuAudit nếu chưa có (tương thích đa hệ quản trị)
             try (Connection conn = ConnectionPool.getConnection();
                  java.sql.Statement st = conn.createStatement()) {
-                st.executeUpdate("CREATE TABLE IF NOT EXISTS LichSuAudit (" +
-                        "Id SERIAL PRIMARY KEY, " +
-                        "TenDangNhap VARCHAR(50), " +
-                        "HanhDong VARCHAR(50) NOT NULL, " +
-                        "ChiTiet VARCHAR(500), " +
-                        "DiaChiIP VARCHAR(50), " +
-                        "ThoiGian TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+                com.qlsv.model.SqlConfig cfg = ConnectionPool.getCurrentConfig();
+                com.qlsv.model.SqlConfig.DbType dbType = cfg != null ? cfg.getDbType() : com.qlsv.model.SqlConfig.DbType.H2_EMBEDDED;
+                if (dbType == com.qlsv.model.SqlConfig.DbType.SQL_SERVER) {
+                    st.executeUpdate("IF OBJECT_ID('LichSuAudit','U') IS NULL CREATE TABLE LichSuAudit (" +
+                            "Id INT IDENTITY(1,1) PRIMARY KEY, " +
+                            "TenDangNhap VARCHAR(50), HanhDong VARCHAR(50) NOT NULL, ChiTiet VARCHAR(500), " +
+                            "DiaChiIP VARCHAR(50), ThoiGian DATETIME2 DEFAULT CURRENT_TIMESTAMP)");
+                } else {
+                    String autoInc = (dbType == com.qlsv.model.SqlConfig.DbType.MYSQL)
+                            ? "INT AUTO_INCREMENT PRIMARY KEY"
+                            : (dbType == com.qlsv.model.SqlConfig.DbType.POSTGRESQL ? "SERIAL PRIMARY KEY" : "IDENTITY PRIMARY KEY");
+                    st.executeUpdate("CREATE TABLE IF NOT EXISTS LichSuAudit (" +
+                            "Id " + autoInc + ", " +
+                            "TenDangNhap VARCHAR(50), HanhDong VARCHAR(50) NOT NULL, ChiTiet VARCHAR(500), " +
+                            "DiaChiIP VARCHAR(50), ThoiGian TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+                }
                 try (PreparedStatement ps2 = conn.prepareStatement(sql)) {
                     ps2.setString(1, cleanUser);
                     ps2.setString(2, cleanAction);
@@ -110,10 +119,19 @@ public class AuditDAO {
         }
     }
 
+    public static String buildRecentAuditSql(com.qlsv.model.SqlConfig.DbType dbType) {
+        if (dbType == com.qlsv.model.SqlConfig.DbType.SQL_SERVER) {
+            return "SELECT TOP (?) Id, TenDangNhap, HanhDong, ChiTiet, DiaChiIP, ThoiGian FROM LichSuAudit ORDER BY Id DESC";
+        }
+        return "SELECT Id, TenDangNhap, HanhDong, ChiTiet, DiaChiIP, ThoiGian FROM LichSuAudit ORDER BY Id DESC LIMIT ?";
+    }
+
     public List<AuditEntry> getRecentAuditLogs(int limit) {
         if (limit <= 0) limit = 100;
         List<AuditEntry> dbList = new ArrayList<>();
-        String sql = "SELECT Id, TenDangNhap, HanhDong, ChiTiet, DiaChiIP, ThoiGian FROM LichSuAudit ORDER BY Id DESC LIMIT ?";
+        com.qlsv.model.SqlConfig cfg = ConnectionPool.getCurrentConfig();
+        com.qlsv.model.SqlConfig.DbType dbType = cfg != null ? cfg.getDbType() : com.qlsv.model.SqlConfig.DbType.H2_EMBEDDED;
+        String sql = buildRecentAuditSql(dbType);
         try (Connection conn = ConnectionPool.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, limit);

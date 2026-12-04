@@ -2,55 +2,53 @@ package com.qlsv.security;
 
 import com.qlsv.model.StudentData;
 import com.qlsv.model.StudentResult;
+import org.junit.jupiter.api.Test;
+
+import javax.crypto.BadPaddingException;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 public class DESEncryptionTest {
 
-    public static void main(String[] args) {
-        System.out.println("========== BẮT ĐẦU KIỂM THỬ THUẬT TOÁN MÃ HÓA DES ==========");
+    @Test
+    void standardDesRoundTripWorksForAnyValid8ByteKey() throws Exception {
+        String originalText = "Nguyễn Văn A - 8.5";
+        String key1 = "QLSV_KEY";
+        String key2 = "PTIT2026";
 
-        try {
-            String originalText = "Nguyễn Văn A - 8.5";
-            String key = "QLSV_KEY";
+        String encrypted1 = DESEncryption.encrypt(originalText, key1);
+        assertEquals(originalText, DESEncryption.decrypt(encrypted1, key1));
 
-            // 1. Encrypt
-            String encrypted = DESEncryption.encrypt(originalText, key);
-            System.out.println("1. Chuỗi ban đầu  : " + originalText);
-            System.out.println("2. Mã hóa DES     : " + encrypted);
+        String encrypted2 = DESEncryption.encrypt(originalText, key2);
+        assertNotEquals(encrypted1, encrypted2);
+        assertEquals(originalText, DESEncryption.decrypt(encrypted2, key2));
+    }
 
-            // 2. Decrypt
-            String decrypted = DESEncryption.decrypt(encrypted, key);
-            System.out.println("3. Giải mã DES    : " + decrypted);
+    @Test
+    void strict8ByteKeyValidationRejectsWrongLength() {
+        assertDoesNotThrow(() -> DESEncryption.validateStrictEightByteKey("QLSV_KEY"));
+        assertThrows(IllegalArgumentException.class, () -> DESEncryption.validateStrictEightByteKey(null));
+        assertThrows(IllegalArgumentException.class, () -> DESEncryption.validateStrictEightByteKey("SHORT"));
+        assertThrows(IllegalArgumentException.class, () -> DESEncryption.validateStrictEightByteKey("TOO_LONG_KEY"));
+    }
 
-            if (originalText.equals(decrypted)) {
-                System.out.println("===> KẾT QUẢ MÃ HÓA & GIẢI MÃ DES: THÀNH CÔNG (MATCH!)");
-            } else {
-                System.err.println("===> KẾT QUẢ MÃ HÓA & GIẢI MÃ DES: THẤT BẠI!");
-                System.exit(1);
-            }
+    @Test
+    void decryptWithWrongKeyRejectsCiphertext() throws Exception {
+        String encrypted = DESEncryption.encrypt("Nguyễn Văn An", "QLSV_KEY");
+        // Note: Standard 56-bit DES ignores the LSB parity bit per byte ('Y'=0x59 vs 'X'=0x58 share key),
+        // so changing bit 1 ('Z'=0x5A) changes the effective 56-bit DES key.
+        assertThrows(BadPaddingException.class, () -> DESEncryption.decrypt(encrypted, "QLSV_KEZ"));
+    }
 
-            // 3. Test Student Average Calculation
-            System.out.println("\n========== BẮT ĐẦU KIỂM THỬ TÍNH ĐIỂM TRUNG BÌNH ==========");
-            StudentData student = new StudentData("SV001", "Trần Thị B", 8.0, 7.5, 9.0);
-            double avg = (student.getScoreMath() + student.getScoreLiterature() + student.getScoreEnglish()) / 3.0;
-            avg = Math.round(avg * 100.0) / 100.0;
-
-            StudentResult result = new StudentResult(student.getStudentId(), student.getFullName(), avg);
-            System.out.println("Sinh viên: " + result.getFullName() + " (" + result.getStudentId() + ")");
-            System.out.println("Điểm Toán: 8.0 | Điểm Văn: 7.5 | Điểm Anh: 9.0");
-            System.out.println("Điểm Trung Bình = (8.0 + 7.5 + 9.0) / 3 = " + result.getAverageScore());
-
-            if (Math.abs(result.getAverageScore() - 8.17) < 0.01) {
-                System.out.println("===> TÍNH ĐIỂM TRUNG BÌNH: THÀNH CÔNG (8.17)");
-            } else {
-                System.err.println("===> TÍNH ĐIỂM TRUNG BÌNH THẤT BẠI: " + result.getAverageScore());
-                System.exit(1);
-            }
-
-            System.out.println("\n========== TẤT CẢ KIỂM THỬ ĐƠN VỊ HOÀN HẢO! ==========");
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            System.exit(1);
-        }
+    @Test
+    void studentAverageCalculationUsesEqualThreeSubjectMean() {
+        StudentData student = new StudentData("SV001", "Trần Thị B", 8.0, 7.5, 9.0);
+        double avg = StudentResult.calculateAverageScore(
+                student.getScoreMath(), student.getScoreLiterature(), student.getScoreEnglish());
+        StudentResult result = new StudentResult(
+                student.getStudentId(), student.getFullName(),
+                student.getScoreMath(), student.getScoreLiterature(), student.getScoreEnglish());
+        assertEquals(8.17, avg, 0.001);
+        assertEquals(8.17, result.getAverageScore(), 0.001);
     }
 }

@@ -25,7 +25,7 @@ public class GenerateSampleSqlData {
         };
 
         StringBuilder sb = new StringBuilder();
-        sb.append("INSERT INTO \"SinhVien\" (\"MaSV\", \"HoTenEncrypted\", \"DiemToanEncrypted\", \"DiemVanEncrypted\", \"DiemAnhEncrypted\", \"DiemTB\")\nVALUES\n");
+        sb.append("INSERT INTO SinhVien (MaSV, HoTenEncrypted, DiemToanEncrypted, DiemVanEncrypted, DiemAnhEncrypted, DiemTB)\nVALUES\n");
 
         for (int i = 0; i < students.length; i++) {
             String id = (String) students[i][0];
@@ -51,12 +51,12 @@ public class GenerateSampleSqlData {
             }
         }
 
-        sb.append("ON CONFLICT (\"MaSV\") DO UPDATE SET\n")
-          .append("    \"HoTenEncrypted\" = EXCLUDED.\"HoTenEncrypted\",\n")
-          .append("    \"DiemToanEncrypted\" = EXCLUDED.\"DiemToanEncrypted\",\n")
-          .append("    \"DiemVanEncrypted\" = EXCLUDED.\"DiemVanEncrypted\",\n")
-          .append("    \"DiemAnhEncrypted\" = EXCLUDED.\"DiemAnhEncrypted\",\n")
-          .append("    \"DiemTB\" = EXCLUDED.\"DiemTB\";\n");
+        sb.append("ON CONFLICT (MaSV) DO UPDATE SET\n")
+          .append("    HoTenEncrypted = EXCLUDED.HoTenEncrypted,\n")
+          .append("    DiemToanEncrypted = EXCLUDED.DiemToanEncrypted,\n")
+          .append("    DiemVanEncrypted = EXCLUDED.DiemVanEncrypted,\n")
+          .append("    DiemAnhEncrypted = EXCLUDED.DiemAnhEncrypted,\n")
+          .append("    DiemTB = EXCLUDED.DiemTB;\n");
 
         System.out.println(sb.toString());
     }

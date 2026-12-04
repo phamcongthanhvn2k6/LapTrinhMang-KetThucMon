@@ -58,16 +58,17 @@ public class ConnectionPool {
                 break;
             case MYSQL:
                 driver = "com.mysql.cj.jdbc.Driver";
-                url = String.format("jdbc:mysql://%s:%d/%s?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8",
+                url = String.format("jdbc:mysql://%s:%d/%s?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8",
                         config.getHost(), config.getPort() > 0 ? config.getPort() : 3306, config.getDatabaseName());
                 hikariConfig.setUsername(config.getUsername());
                 hikariConfig.setPassword(config.getPassword());
                 break;
             case POSTGRESQL:
                 driver = "org.postgresql.Driver";
-                url = String.format("jdbc:postgresql://%s:%d/%s?sslmode=require",
-                        config.getHost(), config.getPort() > 0 ? config.getPort() : 5432,
-                        (config.getDatabaseName() != null && !config.getDatabaseName().isEmpty()) ? config.getDatabaseName() : "postgres");
+                int pgPort = config.getPort() > 0 ? config.getPort() : 5432;
+                String pgDb = (config.getDatabaseName() != null && !config.getDatabaseName().isEmpty()) ? config.getDatabaseName() : "postgres";
+                url = String.format("jdbc:postgresql://%s:%d/%s?sslmode=require&prepareThreshold=0",
+                        config.getHost(), pgPort, pgDb);
                 hikariConfig.setUsername(config.getUsername());
                 hikariConfig.setPassword(config.getPassword());
                 break;
