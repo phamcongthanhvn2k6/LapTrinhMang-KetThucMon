@@ -19,7 +19,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Panel biểu đồ kép JFreeChart (Biểu đồ tròn xếp loại + Biểu đồ cột phổ điểm).
+ * ============================================================================
+ * FILE: StatsChartPanel.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên Nòng cốt (19%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tab 3 trên ServerGUI: Trực quan hóa thống kê học lực toàn trường bằng Biểu đồ Kép JFreeChart
+ *      (Biểu đồ Tròn tỷ lệ xếp loại học lực + Biểu đồ Cột phổ điểm thang 10).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - showEmptyState(): Hiển thị màn hình chờ an toàn khi DB chưa kết nối hoặc chưa mở khóa DES.
+ *    - updateFromRecords(List<EncryptedRecord>): Tổng hợp phổ điểm từ dữ liệu đã giải mã và vẽ
+ *      lại đồng thời cả 2 biểu đồ PieChart + BarChart.
+ * ============================================================================
  */
 public class StatsChartPanel extends JPanel {
 

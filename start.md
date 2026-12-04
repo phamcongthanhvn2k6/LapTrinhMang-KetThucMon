@@ -2,7 +2,7 @@
 
 ## 1. Yêu cầu môi trường
 - **Java JDK 17+** (khuyến nghị JDK 17–21)
-- **Gradle** (`gradle`) hoặc IDE hỗ trợ Gradle/Maven (`build.gradle` / `pom.xml`)
+- **Windows:** Chạy trực tiếp bằng **`run.bat`** hoặc **Maven** (`pom.xml`), **Gradle** (`build.gradle`)
 - **Docker Desktop** *(tùy chọn, nếu muốn chạy MySQL 8.0 thay cho H2 Embedded)*
 
 ---
@@ -22,6 +22,25 @@ File `db.properties` cục bộ (nằm trong `.gitignore`, mẫu tham chiếu �
 
 ## 3. Khởi chạy Ứng dụng
 
+### Cách 1: Nhấn kép `run.bat` trên Windows *(Khuyên dùng)*
+```powershell
+.\run.bat
+```
+*(Tự giải phóng cổng UDP `9876` nếu bị treo, kiểm tra Fat JAR và bật **PTIT Demo Hub**.)*
+
+### Cách 2: Khởi chạy bằng Maven (`pom.xml`)
+```powershell
+# Biên dịch & đóng gói Fat JAR chạy ngay (bỏ qua test)
+mvn package -DskipTests
+
+# Chạy Trung tâm Demo Hub (Server + GV + SV)
+mvn exec:java "-Dexec.mainClass=com.qlsv.AppLauncher"
+
+# Hoặc chạy bằng java trực tiếp từ Fat JAR đã build
+java -cp "target\classes;target\LapTrinhMang-KetThucMon-1.0-SNAPSHOT-jar-with-dependencies.jar" com.qlsv.AppLauncher
+```
+
+### Cách 3: Khởi chạy bằng Gradle (`build.gradle`)
 ```powershell
 # Mở Trung tâm Demo Hub (có chế độ Demo Song Song 3 Cửa Sổ: Server + GV + SV)
 gradle runLauncher
@@ -67,10 +86,11 @@ gradle runClient
 
 ## 5. Kiểm thử & Cập nhật Ảnh Giao Diện
 ```powershell
-# Chạy toàn bộ bộ test tự động JUnit 5 trên H2 cô lập
-gradle clean test --console=plain
+# Chạy toàn bộ bộ test tự động JUnit 5 trên H2 cô lập (Maven hoặc Gradle)
+mvn test
+# hoặc: gradle clean test --console=plain
 
 # Chụp lại 12 ảnh giao diện thực tế vào thư mục screenshots/
-gradle captureScreenshots --console=plain
+mvn exec:java "-Dexec.mainClass=com.qlsv.CaptureAllScreenshots" "-Dexec.classpathScope=test"
+# hoặc: gradle captureScreenshots --console=plain
 ```
-*(Lưu ý: Trên máy chưa cài `mvn` CLI thì dùng `gradle`.)*

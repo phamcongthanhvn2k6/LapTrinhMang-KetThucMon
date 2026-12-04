@@ -11,7 +11,19 @@ import javax.swing.event.DocumentListener;
 import java.awt.*;
 
 /**
- * Công cụ giả lập điểm mục tiêu "What-If" cho Đề tài 12 (Toán-Văn-Anh) & Tín chỉ (10/20/70).
+ * ============================================================================
+ * FILE: GpaSimulatorDialog.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Công cụ Giả lập Điểm Mục Tiêu ("What-If Simulator") gồm 2 Tab:
+ *      (1) Giả lập ĐTB 3 môn Đề tài 12 (Toán, Văn, Anh),
+ *      (2) Giả lập Học phần Tín chỉ (10% CC + 20% GK + 70% CK) và tính lộ trình nâng hạng CPA.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - create3SubjectSim(): Tính trực tiếp ĐTB 3 môn và điểm cần đạt để nâng hạng Học lực.
+ *    - createCreditSim(): Tính điểm chữ/GPA 4 từng học phần theo trọng số tín chỉ thời gian thực.
+ * ============================================================================
  */
 public class GpaSimulatorDialog extends JDialog {
 

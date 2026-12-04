@@ -18,9 +18,29 @@ import java.security.MessageDigest;
 import java.util.List;
 
 /**
- * Xử lý nghiệp vụ mở rộng: Bảng điểm đa môn, Phúc khảo 2 chiều (lưu SQL),
- * Đăng ký tín chỉ, Xoay khóa mật mã, Truyền đề cương phân mảnh (lưu SQL),
- * Khóa sổ điểm, Broadcast và Nhật ký Thanh tra.
+ * ============================================================================
+ * FILE: AcademicHandler.java
+ * NGƯỜI PHỤ TRÁCH:
+ *   - Nguyễn Duy Quang Nhật (MSSV: N24DTCN119 - 20%): Luồng Phúc khảo 2 chiều (AppealDAO),
+ *     Đăng ký tín chỉ học kỳ mới và Nhật ký Thanh tra (AuditDAO).
+ *   - Cao Thành Long (MSSV: N24DTCN050 - 12%): Bảng điểm tín chỉ đa môn (TranscriptDAO),
+ *     Khóa sổ điểm học kỳ & Đề cương học phần.
+ *   - Phạm Công Thành (MSSV: N24DTCN079 - 30%): Xoay khóa mật mã trực tuyến & truyền đề cương phân mảnh.
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Handler phía Server xử lý các nghiệp vụ đào tạo & bảo mật mở rộng sau bước Đề tài 12.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - handleToggleGradeLock() / handleBroadcast(): Khóa/Mở khóa sổ điểm học kỳ (lưu bền vững SQL)
+ *      và phát thông báo toàn trường qua UDP Server-Push.
+ *    - handleGetAuditLogs(): Trả Nhật ký Thanh tra cho Giảng viên / Admin.
+ *    - handleGetTranscript() / handleUpdateCourseGrade(): Xem & chấm điểm chi tiết đa học phần
+ *      có bảo vệ Anti-IDOR.
+ *    - handleSubmitAppeal() / handleGetAppeals() / handleResolveAppeal(): Luồng Phúc khảo 2 chiều.
+ *    - handleRegisterCredits(): Kiểm tra quy chế 10–14/22 tín chỉ và tính học phí.
+ *    - handleUploadCourseMaterial() / handleDownloadCourseMaterial(): Lưu SQL và cắt mảnh RUDP.
+ *    - handleRotateCryptoKey(): Xoay khóa mật mã DES <-> AES-256-GCM.
+ * ============================================================================
  */
 public class AcademicHandler {
 

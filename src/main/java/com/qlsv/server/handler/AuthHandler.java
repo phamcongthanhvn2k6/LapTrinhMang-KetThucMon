@@ -8,7 +8,22 @@ import com.qlsv.network.UDPPacket;
 import com.qlsv.server.SessionManager;
 
 /**
- * Xử lý các yêu cầu xác thực: LOGIN, REGISTER_ACCOUNT, CHANGE_PASSWORD.
+ * ============================================================================
+ * FILE: AuthHandler.java
+ * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (7%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Handler phía Server chuyên xử lý 3 lệnh xác thực RUDP: LOGIN, REGISTER_ACCOUNT,
+ *      và CHANGE_PASSWORD; tích hợp khóa tài khoản chống Brute-Force (60s khi sai 5 lần)
+ *      và Cooldown chống Spam đăng ký.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - handleLogin(): Kiểm tra Brute-Force lockout, gọi AccountDAO xác thực PBKDF2 + Salt,
+ *      xóa trắng hash/salt trước khi cấp Session Token trả về Client.
+ *    - handleRegister(): Kiểm tra Cooldown, kiểm tra mã mời PTIT-GV-2025 cho GIANGVIEN,
+ *      tạo tài khoản mới và cấp Token đăng nhập tức thời.
+ *    - handleChangePassword(): Đổi mật khẩu kèm sinh Salt 16-byte mới và ghi Audit Log.
+ * ============================================================================
  */
 public class AuthHandler {
 

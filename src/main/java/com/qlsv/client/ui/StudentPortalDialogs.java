@@ -13,7 +13,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Các hộp thoại phụ của Cổng Sinh Viên (Xem danh sách phúc khảo & Tải đề cương RUDP phân mảnh).
+ * ============================================================================
+ * FILE: StudentPortalDialogs.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Chứa các hộp thoại phụ cho Cổng Sinh Viên:
+ *      (1) Xem trạng thái Đơn Phúc Khảo của bản thân từ bảng PhucKhaoDiem SQL,
+ *      (2) Tải Đề cương Ôn tập học phần qua kênh RUDP phân mảnh (Chunked File Stream)
+ *          kèm thanh tiến trình và kiểm chứng mã băm toàn vẹn SHA-256.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - showMyAppeals(): Tải danh sách GradeAppeal cá nhân qua RUDP và hiển thị bảng màu trạng thái.
+ *    - downloadCourseMaterialChunked(): Cho phép chọn môn học (JComboBox), tải lần lượt từng mảnh
+ *      RUDP từ Server, ghép nối và đối chiếu chữ ký SHA-256.
+ * ============================================================================
  */
 final class StudentPortalDialogs {
 

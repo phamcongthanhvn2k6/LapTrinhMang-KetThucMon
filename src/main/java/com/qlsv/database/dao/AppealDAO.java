@@ -13,7 +13,20 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * DAO lưu trữ bền vững Đơn Phúc Khảo Điểm (PhucKhaoDiem) xuống SQL.
+ * ============================================================================
+ * FILE: AppealDAO.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object quản lý bảng PhucKhaoDiem trong CSDL SQL, đảm bảo dữ liệu
+ *      đơn phúc khảo được lưu trữ bền vững (Persistent) chứ không mất khi tắt Server.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - initDefaultAppealsIfEmpty(): Khởi tạo đơn phúc khảo mẫu nếu bảng PhucKhaoDiem đang trống.
+ *    - submitAppeal(): Kiểm tra trùng đơn "CHỜ DUYỆT" cho cùng MaSV + MaMon và INSERT đơn mới.
+ *    - getAllAppeals() / getAppealsByStudent(): Truy xuất toàn bộ hoặc lọc riêng đơn của 1 SV.
+ *    - resolveAppeal(): Cập nhật trạng thái "ĐÃ DUYỆT NÂNG ĐIỂM" / "TỪ CHỐI" kèm ghi chú GV.
+ * ============================================================================
  */
 public class AppealDAO {
 

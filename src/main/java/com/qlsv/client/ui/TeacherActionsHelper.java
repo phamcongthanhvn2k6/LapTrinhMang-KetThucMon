@@ -12,7 +12,22 @@ import java.io.File;
 import java.util.List;
 
 /**
- * Tác vụ Excel (Mẫu, Nhập, Xuất) và Đăng đề cương học phần cho TeacherWorkspacePanel.
+ * ============================================================================
+ * FILE: TeacherActionsHelper.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
+ *   + Đồng phối hợp Nguyễn Quang Hoàng (N24DTCN032 - 19%): Kết nối ExcelImporter / ExcelExporter.
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Đóng gói các tác vụ tiện ích cho Phân hệ Giảng viên để giữ TeacherWorkspacePanel gọn gàng:
+ *      Tạo file Excel mẫu, Nhập danh sách điểm hàng loạt từ Excel (.xlsx), Xuất báo cáo Excel
+ *      và Đăng tải Đề cương học phần lên Server qua RUDP.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - downloadTemplate(): Gọi ExcelImporter.createSampleTemplate() tạo file .xlsx mẫu.
+ *    - importExcelAsync(): Đọc file Excel và gửi gói IMPORT_EXCEL qua RUDP Chunking.
+ *    - exportExcelAsync(): Lấy toàn bộ danh sách sinh viên và xuất báo cáo .xlsx via ExcelExporter.
+ *    - uploadCourseMaterial(): Mở hộp thoại nhập nội dung và gửi UPLOAD_COURSE_MATERIAL lên Server.
+ * ============================================================================
  */
 final class TeacherActionsHelper {
 

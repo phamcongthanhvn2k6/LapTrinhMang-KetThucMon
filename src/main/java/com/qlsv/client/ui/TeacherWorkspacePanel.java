@@ -23,7 +23,23 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tab 2: Quản Lý Đào Tạo & Nhập Điểm Sinh Viên (Chuẩn Đề tài 12: Toán, Văn, Anh -> ĐTB = (T+V+A)/3).
+ * ============================================================================
+ * FILE: TeacherWorkspacePanel.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tab 2 trên ClientGUI: Phân hệ Quản Lý Đào Tạo & Nhập Điểm Sinh Viên cho Giảng viên / Admin.
+ *    - Thực hiện trọn vẹn luồng Đề tài 12: Nhập Mã SV, Họ tên, Điểm Toán, Điểm Văn, Điểm Tiếng Anh
+ *      gửi lên Server mã hóa DES, sau đó nhận lại kết quả ĐTB = (Toán+Văn+Anh)/3 và Xếp loại.
+ *    - Hỗ trợ tìm kiếm, lọc xếp loại, phân trang SQL (10/20/50 SV/Trang), Xóa SV, Duyệt phúc khảo,
+ *      Học bổng KKHT/Cảnh báo, Nhập/Xuất Excel và Thu gọn Form nhập liệu.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - submitSaveStudent(): Kiểm tra đầu vào qua InputValidator và gửi ADD_STUDENT lên Server.
+ *    - deleteSelectedStudent(): Gửi DELETE_STUDENT xóa hồ sơ đang chọn trên JTable.
+ *    - loadPagedData(): Gửi GET_STUDENTS_PAGE lấy dữ liệu phân trang/tìm kiếm/lọc theo hạng.
+ *    - openSelectedTranscript(): Mở TranscriptDialog xem & chấm điểm chi tiết từng học phần tín chỉ.
+ * ============================================================================
  */
 public class TeacherWorkspacePanel extends JPanel {
 

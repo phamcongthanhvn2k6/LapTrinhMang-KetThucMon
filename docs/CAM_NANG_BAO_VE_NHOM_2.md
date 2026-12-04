@@ -22,7 +22,7 @@
 ### 👑 Thành viên 1 (Nhóm Trưởng - 30%): Phạm Công Thành (`N24DTCN079`)
 * **File code sở hữu:** `UDPPacket.java`, `PacketType.java`, `UDPServer.java`, `UDPClient.java`, `SecurityManager.java`, `DESEncryption.java`, `AESEncryption.java`, `ServerGUI.java`, `ServerDataInspectionPanel.java`, `UiTheme.java`, `WrapLayout.java`, `AppLauncher.java`.
 * **Thao tác bấm Demo (2.5 phút):**
-  1. Chạy `gradle runLauncher` -> Bấm nút **`Khởi Chạy Demo 3 Cửa Sổ`** (hệ thống mở Server 42% trái, Giảng viên + Sinh viên 58% phải; cả 2 Client dừng tại **Bước 1 `PING`**, Server chưa kết nối DB ngầm).
+  1. Chạy `run.bat` (hoặc `gradle runLauncher`) -> Bấm nút **`Khởi Chạy Demo 3 Cửa Sổ`** (hệ thống mở Server 42% trái, Giảng viên + Sinh viên 58% phải; cả 2 Client dừng tại **Bước 1 `PING`**, Server chưa kết nối DB ngầm).
   2. Trên Client: Nhập `127.0.0.1` + cổng `9876` -> bấm `KẾT NỐI MÁY CHỦ (PING UDP)` qua Bước 2 -> chọn `H2_EMBEDDED` / `MYSQL` / `SQL_SERVER` / `POSTGRESQL` -> bấm `GỬI CẤU HÌNH & KẾT NỐI SQL` (`CONNECT_DB`).
   3. Trên **Tab 1 Server**: Chỉ cho thầy thấy card khóa trung tâm (chưa nhập khóa DES). Thử nhập khóa sai `WRONGKEY` -> Báo lỗi `BadPaddingException`. Nhập khóa đúng **`QLSV_KEY`** -> Bấm `Mở Khóa & Giải Mã Ngay` -> Bấm **`Nạp 10 SV Mẫu`** (nếu DB trống) -> Hiển thị bản mã Base64 + Họ tên giải mã + ĐTB.
   4. Bấm **`Xoay Khóa (DES <-> AES-256)`** -> Bản mã chuyển sang `GCM:...` (`AES-256-GCM`). Bấm **`Sao Lưu Snapshot`** xuất file JSON kèm chữ ký `HMAC-SHA256`.

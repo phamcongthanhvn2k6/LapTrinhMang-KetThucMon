@@ -26,7 +26,22 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tác vụ Snapshot HMAC & Giám sát bảng TaiKhoan cho ServerDataInspectionPanel.
+ * ============================================================================
+ * FILE: ServerCryptoDialogs.java
+ * NGƯỜI PHỤ TRÁCH: Phạm Công Thành (MSSV: N24DTCN079) - Nhóm Trưởng (30%)
+ *   + Đồng phối hợp Dương Trung Dũng (N24DTCN017 - 7%): Hộp thoại giám sát bảng TaiKhoan.
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Đóng gói các hộp thoại tác vụ bảo mật chuyên sâu cho Tab 1 ServerGUI:
+ *      Sao lưu Snapshot JSON ký HMAC-SHA256, Khôi phục Snapshot có kiểm chứng chữ ký
+ *      (chặn file bị sửa lén) và Giám sát bảng TaiKhoan băm PBKDF2-HMAC-SHA256 + Salt.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - backupSnapshot(): Xuất toàn bộ bản ghi đã mã hóa trong CSDL ra file .json kèm chữ ký HMAC.
+ *    - restoreSnapshot(): Đọc file .json, kiểm tra chữ ký HMAC-SHA256 khớp tuyệt đối mới nạp lại
+ *      vào SQL và phát push CRYPTO_RESTORED cho các Client.
+ *    - openAccountsInspectionDialog(): Mở bảng giám sát các tài khoản cùng cột Salt & Hash PBKDF2.
+ * ============================================================================
  */
 final class ServerCryptoDialogs {
 

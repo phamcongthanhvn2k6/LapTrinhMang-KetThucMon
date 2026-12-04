@@ -10,7 +10,20 @@ import javax.swing.border.TitledBorder;
 import java.awt.*;
 
 /**
- * Hệ thống Design System thống nhất cho toàn bộ giao diện PTIT QLSV RUDP.
+ * ============================================================================
+ * FILE: UiTheme.java
+ * NGƯỜI PHỤ TRÁCH: Phạm Công Thành (MSSV: N24DTCN079) - Nhóm Trưởng (30%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Bộ Design System tập trung (FlatLaf 3.4.1 + Bảng màu thương hiệu PTIT) dùng chung
+ *      cho cả ClientGUI, ServerGUI và AppLauncher nhằm thống nhất font, màu sắc và bo góc.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - setupLookAndFeel(): Kích hoạt FlatLightLaf, cấu hình bo góc nút/input và khoảng cách UI.
+ *    - primaryButton(), successButton(), secondaryButton(), outlineButton(), infoButton():
+ *      Factory tạo nhanh các nút bấm đồng nhất phong cách chuẩn PTIT.
+ *    - createCardPanel(), createPillBadge(), createAuthPromptBanner(): Tạo thẻ nội dung và badge.
+ * ============================================================================
  */
 public final class UiTheme {
 

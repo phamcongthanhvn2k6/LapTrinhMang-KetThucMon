@@ -8,7 +8,18 @@ import java.awt.*;
 import java.util.Set;
 
 /**
- * Chuẩn hóa hiển thị JTable (Zebra row, căn lề số, badge màu trạng thái & font monospace).
+ * ============================================================================
+ * FILE: ModernTableHelper.java
+ * NGƯỜI PHỤ TRÁCH: Phạm Công Thành (MSSV: N24DTCN079) - Nhóm Trưởng (30%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tiện ích chuẩn hóa hiển thị cho mọi bảng JTable trong cả ServerGUI và ClientGUI.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - styleTable(JTable): Áp dụng hàng xen kẽ Zebra, chiều cao 30px, header chuẩn PTIT.
+ *    - applyStatusAndNumericRenderers(...): Căn phải cột số, tô badge màu xếp loại/trạng thái
+ *      (Xuất sắc/Giỏi xanh, Yếu/Từ chối đỏ, Chờ duyệt vàng) và font monospace cho cột mã hóa.
+ * ============================================================================
  */
 public final class ModernTableHelper {
 

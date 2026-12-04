@@ -27,8 +27,24 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tab 2 trên ServerGUI: Thanh tra Audit Trail, Network Chaos Simulator,
- * Khóa sổ điểm, 4 kịch bản kiểm thử IDS và Đo kiểm chịu tải RUDP (tự co giãn bằng WrapLayout).
+ * ============================================================================
+ * FILE: ChaosAndIdsPanel.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Quang Hoàng (MSSV: N24DTCN032) - Thành viên Nòng cốt (19%)
+ *   + Đồng phụ trách Bảng Nhật ký Thanh tra (Audit Table): Nguyễn Duy Quang Nhật (N24DTCN119 - 20%).
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tab 2 trên ServerGUI: Phòng thí nghiệm Mạng RUDP 2.0 (Network Chaos Simulator),
+ *      Bộ 4 kịch bản Kiểm thử Xâm nhập trực tiếp IDS, Quản trị Khóa sổ điểm / Broadcast toàn trường,
+ *      Đo kiểm chịu tải Stress Benchmark 50 gói đa luồng và Bảng Nhật ký Thanh tra Audit Log.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - simulateMitmTamperingAttack(), simulateReplayAttack(), simulateBruteForceAttack(),
+ *      simulateSpamFloodAttack(): Mở DatagramSocket độc lập bắn 4 kiểu tấn công mạng vào
+ *      cổng Server để kiểm chứng khả năng phát hiện & chặn đứng của IDS Server.
+ *    - runRudpStressBenchmark(): Chạy 5 luồng bắn 50 gói PING song song đo Throughput & RTT.
+ *    - toggleGradebookLock() / handleBroadcast(): Khóa/Mở sổ điểm và phát thông báo UDP Push.
+ *    - refreshAuditLogs() / updateTelemetry(): Cập nhật bảng thanh tra và chỉ số gói tin.
+ * ============================================================================
  */
 public class ChaosAndIdsPanel extends JPanel {
 

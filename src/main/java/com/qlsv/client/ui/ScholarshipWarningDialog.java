@@ -12,7 +12,18 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Hộp thoại Báo cáo Học bổng Khuyến khích Học tập & Cảnh báo Học vụ.
+ * ============================================================================
+ * FILE: ScholarshipWarningDialog.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Hộp thoại Hội Đồng Xét Học Bổng Khuyến Khích Học Tập (KKHT) & Cảnh Báo Học Vụ 2 Tab.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - ScholarshipWarningDialog(): Tự động phân loại toàn bộ sinh viên thành 2 bảng:
+ *      Tab 1 (Đủ điều kiện Học bổng Xuất sắc >= 9.0 / Giỏi >= 8.0),
+ *      Tab 2 (Danh sách Cảnh báo học vụ / Yếu / Học lại < 5.0).
+ * ============================================================================
  */
 public class ScholarshipWarningDialog extends JDialog {
 

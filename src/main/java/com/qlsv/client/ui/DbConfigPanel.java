@@ -14,8 +14,23 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Bước 2 (Đề tài 12): Nhập Loại CSDL, Địa chỉ SQL, Cổng SQL, Tên DB, Username, Password
- * để gửi lên Server qua gói CONNECT_DB.
+ * ============================================================================
+ * FILE: DbConfigPanel.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Màn hình Bước 2/3 trong luồng Wizard Đề tài 12 trên ClientGUI.
+ *    - Cho phép người dùng chọn hệ quản trị CSDL (H2_EMBEDDED, MYSQL, SQL_SERVER, POSTGRESQL,
+ *      SQLITE_EMBEDDED) và nhập Host, Port SQL, Tên Database, Username, Password để gửi lên
+ *      Server qua gói tin CONNECT_DB.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - applyDefaultPortAndUser(DbType): Tự động điền Port/User mặc định tương ứng từng loại DB
+ *      (1433 SQL Server, 3306 MySQL, 5432 PostgreSQL/6543 Supabase, 0 H2/SQLite).
+ *    - attemptConnectDb(): Gửi CONNECT_DB qua SwingWorker; nếu sai cấu hình sẽ báo lỗi rõ ràng
+ *      ngay tại Bước 2 (không tự ý fallback âm thầm sang H2 giả kết nối thành công).
+ *    - verifyAndUseExistingDb(): Cho phép Client thứ 2 tái sử dụng DB mà Server đã kết nối sẵn.
+ * ============================================================================
  */
 public class DbConfigPanel extends JPanel {
 

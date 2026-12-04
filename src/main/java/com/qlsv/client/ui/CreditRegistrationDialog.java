@@ -13,7 +13,19 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Hộp thoại Đăng ký Tín chỉ Học kỳ (kiểm tra hạn mức 10–14/22 tín chỉ tại Server).
+ * ============================================================================
+ * FILE: CreditRegistrationDialog.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Hộp thoại Đăng ký Tín chỉ Học kỳ Mới cho phép Sinh viên chọn môn học và
+ *      kiểm tra hạn mức tín chỉ theo quy chế học vụ trên Server.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - updateSummary(): Cộng dồn tổng số tín chỉ đã chọn và tạm tính học phí dự kiến.
+ *    - submitRegistration(): Gửi REGISTER_CREDITS lên Server để kiểm tra ràng buộc tối thiểu 10 TC,
+ *      trần 14 TC nếu CPA < 2.0 (cảnh báo học vụ) hoặc trần 22 TC bình thường.
+ * ============================================================================
  */
 public class CreditRegistrationDialog extends JDialog {
 

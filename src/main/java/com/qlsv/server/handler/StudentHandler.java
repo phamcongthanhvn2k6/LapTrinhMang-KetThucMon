@@ -19,8 +19,22 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Xử lý nghiệp vụ CRUD Sinh viên (Đề tài 12: Toán, Văn, Tiếng Anh -> ĐTB = (T+V+A)/3),
- * tìm kiếm, phân trang và Import Excel hàng loạt.
+ * ============================================================================
+ * FILE: StudentHandler.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Handler phía Server xử lý toàn bộ nghiệp vụ CRUD bảng SinhVien theo chuẩn Đề tài 12
+ *      (Toán, Văn, Tiếng Anh -> ĐTB = (T+V+A)/3), tìm kiếm, phân trang và Import Excel hàng loạt.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - handleAddOrUpdate(): Kiểm tra Zero-Trust RBAC, kiểm tra Khóa sổ điểm, kiểm tra Cổng khóa
+ *      DES (`ensureDesKeyUnlocked()`), lưu mã hóa xuống SQL, đọc giải mã tính ĐTB và đẩy Push.
+ *    - handleDelete(): Xóa hồ sơ sinh viên (kèm bảng BangDiem liên quan) và ghi Audit Log.
+ *    - handleSearch() / handleGetPage() / handleGetAll(): Tra cứu có bảo vệ quyền riêng tư
+ *      Anti-IDOR (nếu là HOCSINH chỉ trả về duy nhất hồ sơ của chính mình).
+ *    - handleImportExcel(): Nhập batch sinh viên trong 1 Transaction ACID và phát PUSH_EVENT.
+ * ============================================================================
  */
 public class StudentHandler {
 

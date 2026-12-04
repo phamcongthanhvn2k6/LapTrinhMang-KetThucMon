@@ -10,7 +10,25 @@ import java.awt.*;
 import java.util.function.Consumer;
 
 /**
- * Bước 1 (Đề tài 12): Nhập Địa chỉ và Cổng UDP của Server, kiểm tra bằng gói PING/PONG.
+ * ============================================================================
+ * FILE: ConnectServerPanel.java
+ * NGƯỜI PHỤ TRÁCH: Phạm Công Thành (MSSV: N24DTCN079) - Nhóm Trưởng (30%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Màn hình Bước 1/3 trong luồng Wizard chuẩn Đề tài 12 trên ClientGUI.
+ *    - Cho phép người dùng nhập Địa chỉ IP/Hostname và Cổng UDP của Server (mặc định 9876),
+ *      kiểm tra kết nối bằng gói tin RUDP PING/PONG trước khi mở Bước 2 (Cấu hình SQL).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - attemptConnect(): Khởi tạo UDPClient(host, port) chạy bất đồng bộ qua SwingWorker
+ *      (không gây đơ EDT), gửi gói PING đo RTT và đăng ký kênh đẩy UDP Server-Push.
+ *    - showFailure(): Hiển thị cảnh báo ngay trong khung và giữ nguyên Bước 1 nếu sai IP/Port
+ *      hoặc Máy chủ chưa bật, cho phép nhập lại tức thời.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Tuân thủ nghiêm quy tắc Đề tài 12: chỉ khi Server phản hồi PONG hợp lệ mới chuyển
+ *      CardLayout sang Bước 2 (DbConfigPanel).
+ * ============================================================================
  */
 public class ConnectServerPanel extends JPanel {
 

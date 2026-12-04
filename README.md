@@ -61,22 +61,23 @@ Hệ thống Client–Server Quản lý Sinh viên và Đào tạo Tín chỉ vi
 
 ---
 
-## 🚀 Hướng Dẫn Khởi Chạy & Kiểm Thử (Gradle)
+## 🚀 Hướng Dẫn Khởi Chạy & Kiểm Thử (`run.bat` / Maven / Gradle)
 
 > Chi tiết từng bước xem thêm tại [`start.md`](./start.md).
 
 ```powershell
-# 1. Khởi chạy Demo Hub (khuyên dùng — mở song song 3 cửa sổ Server + GV + SV)
-gradle runLauncher
+# 1. Khởi chạy nhanh trên Windows (Demo Hub — mở song song 3 cửa sổ Server + GV + SV)
+.\run.bat
 
-# 2. Hoặc mở riêng từng tiến trình
+# 2. Đóng gói Fat JAR & chạy bộ kiểm thử tự động JUnit 5 bằng Maven
+mvn package -DskipTests
+mvn test
+
+# 3. Hoặc khởi chạy / kiểm thử bằng Gradle
+gradle runLauncher
 gradle runServer
 gradle runClient
-
-# 3. Chạy toàn bộ kiểm thử tự động JUnit 5 (H2 in-memory cô lập)
 gradle clean test --console=plain
-
-# 4. Tự động chụp lại bộ 12 ảnh giao diện thực tế vào screenshots/
 gradle captureScreenshots --console=plain
 ```
 

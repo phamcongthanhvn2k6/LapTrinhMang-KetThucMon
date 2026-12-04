@@ -20,7 +20,22 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tab 1 trên ServerGUI: Quản lý mở khóa DES/AES, hiển thị dữ liệu đã giải mã & đối chiếu bản mã SQL.
+ * ============================================================================
+ * FILE: ServerDataInspectionPanel.java
+ * NGƯỜI PHỤ TRÁCH: Phạm Công Thành (MSSV: N24DTCN079) - Nhóm Trưởng (30%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tab 1 trên ServerGUI: Kiểm soát Cổng Mở khóa DES 8-byte (Zero-Leakage Lockout),
+ *      hiển thị dữ liệu đã giải mã (và chế độ đối chiếu bản mã Base64 lưu trong SQL),
+ *      Xoay khóa trực tuyến (DES <-> AES-256-GCM), Sao lưu/Khôi phục Snapshot HMAC và Nạp 10 SV mẫu.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - applyKey(String): Xác thực khóa DES 8 bytes (hoặc khóa AES >= 8 ký tự), giải mã thử
+ *      toàn bộ bản ghi; nếu sai khóa sẽ giữ màn hình LOCKED, đúng sẽ phát push CRYPTO_RESTORED.
+ *    - handleLiveKeyRotation(): Đổi khóa và tái mã hóa toàn bộ SinhVien + BangDiem trong 1 Transaction.
+ *    - renderInspectionRecords(): Chuyển đổi linh hoạt giữa bảng điểm đã giải mã và bảng đối chiếu
+ *      cột Ciphertext Base64.
+ * ============================================================================
  */
 public class ServerDataInspectionPanel extends JPanel {
 

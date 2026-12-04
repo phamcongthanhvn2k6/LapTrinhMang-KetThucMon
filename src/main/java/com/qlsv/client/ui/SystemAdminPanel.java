@@ -15,7 +15,21 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Tab 3: Cài Đặt & Quản Trị Hệ Thống.
+ * ============================================================================
+ * FILE: SystemAdminPanel.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
+ *   + Đồng phối hợp Nguyễn Duy Quang Nhật (N24DTCN119 - 20%): Bảng Audit Log.
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tab 3 trên ClientGUI: Trung tâm Cài Đặt & Quản Trị Hệ Thống dành cho Admin/Giảng viên.
+ *    - Hiển thị thông số kết nối UDP Server & SQL DB hiện hành, cho phép quay lại Bước 1/Bước 2
+ *      để chuyển đổi Server hoặc SQL Server nóng, phát thông báo toàn trường & xem Audit Log.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - updateConnectionSummary(): Cập nhật Endpoint RUDP và Chuỗi kết nối SQL hiện hành.
+ *    - sendBroadcastAsync(): Gửi gói BROADCAST_ANNOUNCEMENT phát thông báo tới toàn bộ Client.
+ *    - refreshAuditLogs(): Tải 50 bản ghi Nhật ký Thanh tra gần nhất từ Server.
+ * ============================================================================
  */
 public class SystemAdminPanel extends JPanel {
 

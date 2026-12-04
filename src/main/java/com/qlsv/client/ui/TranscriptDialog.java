@@ -16,7 +16,21 @@ import java.io.File;
 import java.util.Set;
 
 /**
- * Hộp thoại Bảng điểm Tín chỉ chi tiết đa môn (tách bạch khỏi 3 môn Toán-Văn-Anh ở bảng SinhVien).
+ * ============================================================================
+ * FILE: TranscriptDialog.java
+ * NGƯỜI PHỤ TRÁCH: Cao Thành Long (MSSV: N24DTCN050) - Thành viên (12%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Hộp thoại hiển thị Phiếu Báo Điểm Chi Tiết Tín Chỉ đa học phần (bảng BangDiem),
+ *      tách bạch rõ ràng với bảng điểm 3 môn Toán-Văn-Anh ở bảng chính SinhVien.
+ *    - Cho phép Giảng viên chấm/cập nhật điểm Quá trình (30%) & Thi (70%) từng môn học phần
+ *      và hỗ trợ xuất Phiếu điểm cá nhân ra Excel .xlsx.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - loadTranscriptAsync(): Gửi GET_TRANSCRIPT qua RUDP tải danh sách môn và GPA hệ 4 tích lũy.
+ *    - saveSelectedCourseGrade(): Gửi UPDATE_COURSE_GRADE cập nhật điểm riêng môn đang chọn.
+ *    - renderTranscript(): Hiển thị bảng điểm cùng Điểm chữ (A+..F) và Thang 4.0.
+ * ============================================================================
  */
 public class TranscriptDialog extends JDialog {
 

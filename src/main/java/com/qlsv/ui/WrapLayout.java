@@ -4,7 +4,18 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * FlowLayout tự động xuống dòng khi container thu hẹp (chống cắt nút khi resize / Demo 3 cửa sổ).
+ * ============================================================================
+ * FILE: WrapLayout.java
+ * NGƯỜI PHỤ TRÁCH: Phạm Công Thành (MSSV: N24DTCN079) - Nhóm Trưởng (30%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Layout mở rộng từ FlowLayout giúp các thanh công cụ nhiều nút tự động xuống dòng
+ *      gọn gàng khi cửa sổ bị thu hẹp (ví dụ khi dàn 3 cửa sổ Demo song song trên 1 màn hình).
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - preferredLayoutSize() / minimumLayoutSize() / layoutContainer(): Tính lại chiều cao
+ *      thực tế theo bề rộng container để không bao giờ bị cắt mất nút thao tác.
+ * ============================================================================
  */
 public class WrapLayout extends FlowLayout {
 

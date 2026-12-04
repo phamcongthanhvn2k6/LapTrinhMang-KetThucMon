@@ -14,7 +14,20 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Hộp thoại xử lý Đơn Phúc Khảo 2 Chiều (Giảng viên / Admin duyệt hoặc từ chối; lưu SQL bền vững).
+ * ============================================================================
+ * FILE: AppealsDialog.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Hộp thoại Xét Duyệt Đơn Phúc Khảo Điểm Học Phần 2 Chiều dành cho Giảng viên / Admin.
+ *    - Lấy danh sách đơn từ bảng SQL PhucKhaoDiem, cho phép Phê duyệt & Tự động cập nhật điểm
+ *      mới hoặc Từ chối kèm ghi chú phản hồi; đồng bộ tức thời qua UDP Server-Push.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - loadAppeals(): Gửi GET_GRADE_APPEALS lấy toàn bộ đơn phúc khảo trên Server.
+ *    - resolveSelected(boolean approved): Gửi RESOLVE_GRADE_APPEAL kèm điểm Quá trình / Thi mới
+ *      và nhận xét của Giảng viên xuống Server.
+ * ============================================================================
  */
 public class AppealsDialog extends JDialog {
 

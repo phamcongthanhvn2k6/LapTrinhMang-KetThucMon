@@ -11,7 +11,26 @@ import java.awt.*;
 import java.util.function.Consumer;
 
 /**
- * Hộp thoại Xác thực & Quản lý Tài khoản 3 Tab (Đăng nhập / Đăng ký PBKDF2-HMAC-SHA256 / Đổi mật khẩu).
+ * ============================================================================
+ * FILE: AuthDialog.java
+ * NGƯỜI PHỤ TRÁCH: Dương Trung Dũng (MSSV: N24DTCN017) - Thành viên (7%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Hộp thoại Xác thực & Quản lý Tài khoản 3 Tab tách biệt khỏi ClientGUI:
+ *      (1) Đăng nhập hệ thống (kèm chip điền nhanh Giảng viên / Sinh viên SV001 / Admin),
+ *      (2) Đăng ký tài khoản mới (PBKDF2-HMAC-SHA256 + Salt 16B, kiểm tra Mã SV / Mã mời GV),
+ *      (3) Đổi mật khẩu tài khoản hiện có.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - createLoginTab(), createRegisterTab(), createChangePasswordTab(): Dựng từng Tab nghiệp vụ
+ *      và ẩn/hiện động ô nhập Mã SV hoặc Mã mời Giảng viên theo vai trò đã chọn.
+ *    - performLoginAsync(), performRegisterAsync(), performChangePassAsync(): Gửi gói LOGIN,
+ *      REGISTER_ACCOUNT, CHANGE_PASSWORD qua SwingWorker để không chặn giao diện.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Nếu Server chưa kết nối DB ở Bước 2, AuthDialog chủ động chặn mở và nhắc hoàn tất Bước 2.
+ *    - Sinh viên tự đăng ký bắt buộc phải nhập đúng Mã SV đã tồn tại trong bảng SinhVien.
+ * ============================================================================
  */
 public class AuthDialog extends JDialog {
 

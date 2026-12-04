@@ -8,7 +8,19 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 
 /**
- * DAO lưu trữ bền vững Đề cương học phần (TaiLieuMonHoc) xuống SQL.
+ * ============================================================================
+ * FILE: MaterialDAO.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object quản lý bảng TaiLieuMonHoc trong CSDL SQL, lưu trữ bền vững
+ *      nội dung Đề cương ôn tập học phần phục vụ chức năng Truyền tệp phân mảnh RUDP Chunking.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - initDefaultMaterialsIfEmpty(): Nạp sẵn đề cương chuẩn môn INT1339 và INT1340 nếu bảng trống.
+ *    - getMaterialContent(courseCode): Truy xuất nội dung đề cương để Server cắt mảnh RUDP gửi xuống Client.
+ *    - upsertMaterial(courseCode, content, updatedBy): Cho phép Giảng viên cập nhật hoặc đăng mới đề cương.
+ * ============================================================================
  */
 public class MaterialDAO {
 

@@ -7,7 +7,20 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
 /**
- * DAO lưu trữ cấu hình hệ thống (CauHinhHeThong) như trạng thái khóa sổ điểm.
+ * ============================================================================
+ * FILE: ConfigDAO.java
+ * NGƯỜI PHỤ TRÁCH: Hồ Quốc Khải (MSSV: N24DTCN042) - Thành viên (12%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Lớp Data Access Object quản lý bảng CauHinhHeThong trong CSDL SQL, lưu trữ bền vững
+ *      các cờ cấu hình runtime như trạng thái Khóa/Mở khóa sổ điểm học kỳ (`gradebook_locked`)
+ *      để không bị mất trạng thái khi khởi động lại Server.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - getConfig(key, defaultVal): Đọc giá trị cấu hình từ bảng CauHinhHeThong.
+ *    - setConfig(key, value): Thực hiện Upsert (UPDATE nếu đã tồn tại, INSERT nếu chưa có)
+ *      tương thích đa hệ quản trị SQL (H2, PostgreSQL, MySQL, SQL Server, SQLite).
+ * ============================================================================
  */
 public class ConfigDAO {
 

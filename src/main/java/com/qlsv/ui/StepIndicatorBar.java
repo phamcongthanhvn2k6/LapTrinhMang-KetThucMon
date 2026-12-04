@@ -5,7 +5,17 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
 /**
- * Thanh chỉ báo tiến trình 3 bước chuẩn Đề tài 12 trên ClientGUI.
+ * ============================================================================
+ * FILE: StepIndicatorBar.java
+ * NGƯỜI PHỤ TRÁCH: Phạm Công Thành (MSSV: N24DTCN079) - Nhóm Trưởng (30%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Thanh chỉ báo tiến trình 3 bước (Stepper Bar) đặt dưới Header của ClientGUI:
+ *      [1. Kết nối Server UDP] -> [2. Cấu hình CSDL SQL] -> [3. Quản lý & Tra cứu].
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - setCurrentStep(int step): Tô màu trạng thái (Đang làm / Hoàn thành / Chưa mở) cho 3 bước.
+ * ============================================================================
  */
 public class StepIndicatorBar extends JPanel {
 

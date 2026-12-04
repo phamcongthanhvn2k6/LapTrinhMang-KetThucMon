@@ -22,7 +22,27 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Tab 1: Cổng Thông Tin Sinh Viên (Tra cứu kết quả ĐTB 3 môn Đề tài 12 + Bảng điểm Tín chỉ).
+ * ============================================================================
+ * FILE: StudentPortalPanel.java
+ * NGƯỜI PHỤ TRÁCH: Nguyễn Duy Quang Nhật (MSSV: N24DTCN119) - Thành viên Nòng cốt (20%)
+ * ============================================================================
+ * 1. CÔNG DỤNG CỦA FILE:
+ *    - Tab 1 trên ClientGUI: Cổng Thông Tin Sinh Viên Cá Nhân Hóa.
+ *    - Hiển thị đồng thời Kết quả 3 môn Đề tài 12 (Toán, Văn, Anh, ĐTB) và
+ *      Bảng điểm Tín chỉ đa môn học (4 thẻ KPI + 5 học phần tín chỉ), tích hợp
+ *      cơ chế Anti-IDOR khóa cứng quyền tra cứu theo đúng tài khoản Sinh viên đang đăng nhập.
+ *
+ * 2. CHỨC NĂNG CỦA TỪNG HÀM:
+ *    - updateAuthState(UserAccount): Thực thi Anti-IDOR UI (khóa ô tìm Mã SV nếu là HOCSINH),
+ *      bắt buộc đăng nhập mới cho phép xem bảng điểm.
+ *    - loadStudentPortal(String): Gửi gói SEARCH_STUDENTS + GET_TRANSCRIPT bằng SwingWorker.
+ *    - submitAppeal(), openCreditRegistration(), openGpaSimulator(), downloadMaterialChunked(),
+ *      exportTranscript(): Các thao tác phúc khảo, đăng ký tín chỉ, giả lập What-If và tải đề cương.
+ *
+ * 3. ĐIỂM CẦN LƯU Ý KHI BẢO VỆ / VẤN ĐÁP:
+ *    - Kể cả khi người dùng cố tình sửa giao diện hoặc gửi gói UDP trực tiếp với Mã SV khác,
+ *      Server vẫn đối chiếu session.getStudentId() để chặn tấn công IDOR.
+ * ============================================================================
  */
 public class StudentPortalPanel extends JPanel {
 
